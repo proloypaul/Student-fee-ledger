@@ -21,3 +21,13 @@ public sealed class IdempotencyConflictException : DomainException
     {
     }
 }
+
+public sealed class PaymentAlreadyReversedException : DomainException
+{
+    public PaymentAlreadyReversedException(Guid paymentId)
+        : base(
+            $"Payment '{paymentId}' has already been reversed.",
+            "PAYMENT_ALREADY_REVERSED")
+    {
+    }
+}

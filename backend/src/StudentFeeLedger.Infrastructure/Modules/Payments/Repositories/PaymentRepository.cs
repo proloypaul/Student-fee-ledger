@@ -119,4 +119,59 @@ public sealed class PaymentRepository : IPaymentRepository
             return receiptDto;
         }, cancellationToken);
     }
+
+    public Task<PaymentReversalDto> ReversePaymentAtomicallyAsync(
+        Guid paymentId,
+        string reason,
+        string? reversedBy,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.ExecuteInTransactionAsync(async ct =>
+        {
+            var paymentInfo = await _dbContext.Payments
+                .AsNoTracking()
+                .Where(p => p.Id == paymentId)
+                .Select(p => new { p.Id, p.EnrollmentId })
+                .FirstOrDefaultAsync(ct)
+                ?? throw new KeyNotFoundException($"Payment '{paymentId}' was not found.");
+
+            // Lock order: Enrollment -> Payment
+            var enrollment = await _dbContext.Enrollments
+                .FromSqlInterpolated($"SELECT * FROM enrollments WHERE \"Id\" = {paymentInfo.EnrollmentId} FOR UPDATE")
+                .FirstOrDefaultAsync(ct)
+                ?? throw new KeyNotFoundException($"Enrollment '{paymentInfo.EnrollmentId}' was not found.");
+
+            var payment = await _dbContext.Payments
+                .FromSqlInterpolated($"SELECT * FROM payments WHERE \"Id\" = {paymentId} FOR UPDATE")
+                .FirstOrDefaultAsync(ct)
+                ?? throw new KeyNotFoundException($"Payment '{paymentId}' was not found.");
+
+            var alreadyReversed = await _dbContext.PaymentReversals
+                .AnyAsync(r => r.PaymentId == paymentId, ct);
+
+            if (alreadyReversed)
+            {
+                throw new PaymentAlreadyReversedException(paymentId);
+            }
+
+            var reversal = new PaymentReversal(payment.Id, reason, reversedBy);
+            _dbContext.PaymentReversals.Add(reversal);
+            await _dbContext.SaveChangesAsync(ct);
+
+            var validPaid = await _dbContext.Payments
+                .Where(p => p.EnrollmentId == enrollment.Id && p.Reversal == null)
+                .SumAsync(p => (long?)p.Amount, ct) ?? 0L;
+
+            var newDue = enrollment.TotalPayable - validPaid;
+
+            return new PaymentReversalDto(
+                reversal.Id,
+                payment.Id,
+                payment.ReceiptNumber,
+                payment.Amount,
+                reversal.Reason,
+                reversal.ReversedAt,
+                newDue);
+        }, cancellationToken);
+    }
 }

@@ -21,3 +21,16 @@ public sealed record PaymentReceiptDto(
     string PaymentMethod,
     DateTimeOffset PaidAt,
     long RemainingDue);
+
+public sealed record ReversePaymentRequest(
+    [Required, StringLength(500, MinimumLength = 3)] string Reason,
+    [StringLength(150)] string? ReversedBy = null);
+
+public sealed record PaymentReversalDto(
+    Guid ReversalId,
+    Guid PaymentId,
+    string ReceiptNumber,
+    long Amount,
+    string Reason,
+    DateTimeOffset ReversedAt,
+    long NewDue);

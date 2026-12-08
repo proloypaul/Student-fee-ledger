@@ -1,3 +1,4 @@
+using StudentFeeLedger.Application.Common.Interfaces;
 using StudentFeeLedger.Application.Modules.Admin.DTOs;
 using StudentFeeLedger.Application.Modules.Admin.Interfaces;
 using StudentFeeLedger.Application.Modules.Admin.Mappers;
@@ -9,11 +10,22 @@ namespace StudentFeeLedger.Application.Modules.Admin.Services;
 
 public sealed class AdminService : IAdminService
 {
-    private readonly IAdminRepository _repository;
+    private const string BranchesCacheKey = "branches:all";
+    private const string ProgramsCacheKey = "programs:all";
+    private const string CoursesCacheKey = "courses:all";
 
-    public AdminService(IAdminRepository repository)
+    private readonly IAdminRepository _repository;
+    private readonly ICacheService _cacheService;
+    private readonly TimeSpan _cacheTtl;
+
+    public AdminService(
+        IAdminRepository repository,
+        ICacheService cacheService,
+        CacheOptions? cacheOptions = null)
     {
         _repository = repository;
+        _cacheService = cacheService;
+        _cacheTtl = cacheOptions?.DefaultTtl ?? TimeSpan.FromMinutes(10);
     }
 
     public async Task<BranchDto> CreateBranchAsync(CreateBranchRequest request, CancellationToken cancellationToken = default)
@@ -27,14 +39,23 @@ public sealed class AdminService : IAdminService
 
         var counter = new BranchReceiptCounter(branch.Id, 0);
         await _repository.AddBranchWithCounterAsync(branch, counter, cancellationToken);
+        await _cacheService.RemoveAsync(BranchesCacheKey, cancellationToken);
 
         return branch.ToDto();
     }
 
     public async Task<IReadOnlyList<BranchDto>> GetBranchesAsync(CancellationToken cancellationToken = default)
     {
+        var cached = await _cacheService.GetAsync<IReadOnlyList<BranchDto>>(BranchesCacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
         var branches = await _repository.GetBranchesAsync(cancellationToken);
-        return branches.Select(b => b.ToDto()).ToList();
+        var dtos = branches.Select(b => b.ToDto()).ToList();
+        await _cacheService.SetAsync(BranchesCacheKey, (IReadOnlyList<BranchDto>)dtos, _cacheTtl, cancellationToken);
+        return dtos;
     }
 
     public async Task<ProgramDto> CreateProgramAsync(CreateProgramRequest request, CancellationToken cancellationToken = default)
@@ -56,6 +77,8 @@ public sealed class AdminService : IAdminService
         }
 
         await _repository.AddProgramWithCoursesAsync(program, courses, programCourses, cancellationToken);
+        await _cacheService.RemoveAsync(ProgramsCacheKey, cancellationToken);
+        await _cacheService.RemoveAsync(CoursesCacheKey, cancellationToken);
 
         return new ProgramDto(
             program.Id,
@@ -70,14 +93,30 @@ public sealed class AdminService : IAdminService
 
     public async Task<IReadOnlyList<ProgramDto>> GetProgramsAsync(CancellationToken cancellationToken = default)
     {
+        var cached = await _cacheService.GetAsync<IReadOnlyList<ProgramDto>>(ProgramsCacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
         var programs = await _repository.GetProgramsWithCoursesAsync(cancellationToken);
-        return programs.Select(p => p.ToDto()).ToList();
+        var dtos = programs.Select(p => p.ToDto()).ToList();
+        await _cacheService.SetAsync(ProgramsCacheKey, (IReadOnlyList<ProgramDto>)dtos, _cacheTtl, cancellationToken);
+        return dtos;
     }
 
     public async Task<IReadOnlyList<CourseDto>> GetCoursesAsync(CancellationToken cancellationToken = default)
     {
+        var cached = await _cacheService.GetAsync<IReadOnlyList<CourseDto>>(CoursesCacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
         var courses = await _repository.GetCoursesAsync(cancellationToken);
-        return courses.Select(c => c.ToDto()).ToList();
+        var dtos = courses.Select(c => c.ToDto()).ToList();
+        await _cacheService.SetAsync(CoursesCacheKey, (IReadOnlyList<CourseDto>)dtos, _cacheTtl, cancellationToken);
+        return dtos;
     }
 
     public async Task<CourseDto> UpdateCourseFeeAsync(Guid courseId, UpdateCourseFeeRequest request, CancellationToken cancellationToken = default)
@@ -87,6 +126,10 @@ public sealed class AdminService : IAdminService
 
         course.UpdateFee(request.Fee);
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _cacheService.RemoveAsync(CoursesCacheKey, cancellationToken);
+        await _cacheService.RemoveAsync($"courses:{courseId}", cancellationToken);
+        await _cacheService.RemoveAsync(ProgramsCacheKey, cancellationToken);
 
         return course.ToDto();
     }

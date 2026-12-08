@@ -32,4 +32,20 @@ public sealed class PaymentsController : ControllerBase
             $"/api/students/{studentId}/payments/{result.PaymentId}",
             ApiResponse<PaymentReceiptDto>.Ok(result, HttpContext.TraceIdentifier));
     }
+
+    [HttpPost("/api/payments/{paymentId:guid}/reversal")]
+    [ProducesResponseType(typeof(ApiResponse<PaymentReversalDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Reverse(
+        Guid paymentId,
+        [FromBody] ReversePaymentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _paymentService.ReversePaymentAsync(paymentId, request, cancellationToken);
+        return Created(
+            $"/api/payments/{paymentId}/reversal",
+            ApiResponse<PaymentReversalDto>.Ok(result, HttpContext.TraceIdentifier));
+    }
 }

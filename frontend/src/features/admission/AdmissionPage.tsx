@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, UserPlus } from 'lucide-react'
-import { useBranches, usePrograms } from '../admin/hooks/useAdminQueries'
+import { useBranchContext } from '../../app/BranchContext'
+import { usePrograms } from '../admin/hooks/useAdminQueries'
 import { useAdmitStudent } from './hooks/useAdmission'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
 import { ErrorAlert } from '../../components/ErrorAlert'
@@ -25,7 +26,7 @@ const admissionSchema = z.object({
 type AdmissionFormValues = z.infer<typeof admissionSchema>
 
 export function AdmissionPage() {
-  const branchesQuery = useBranches()
+  const { branches, selectedBranchId, setSelectedBranchId, isLoading: branchesLoading } = useBranchContext()
   const programsQuery = usePrograms()
   const admitMutation = useAdmitStudent()
 
@@ -35,12 +36,18 @@ export function AdmissionPage() {
       name: '',
       mobile: '',
       email: '',
-      branchId: '',
+      branchId: selectedBranchId,
       programId: '',
       courseIds: [],
       discountPercent: 0,
     },
   })
+
+  useEffect(() => {
+    if (selectedBranchId) {
+      form.setValue('branchId', selectedBranchId)
+    }
+  }, [selectedBranchId, form])
 
   const selectedProgramId = form.watch('programId')
   const selectedCourseIds = form.watch('courseIds')
@@ -94,7 +101,7 @@ export function AdmissionPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
-        {(branchesQuery.isLoading || programsQuery.isLoading) && (
+        {(branchesLoading || programsQuery.isLoading) && (
           <LoadingSpinner label="Loading branches and programs..." />
         )}
 
@@ -139,11 +146,13 @@ export function AdmissionPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700">Branch</label>
                 <select
-                  {...form.register('branchId')}
+                  {...form.register('branchId', {
+                    onChange: (e) => setSelectedBranchId(e.target.value),
+                  })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 >
                   <option value="">Select branch</option>
-                  {branchesQuery.data?.map((b) => (
+                  {branches.map((b) => (
                     <option key={b.branchId} value={b.branchId}>
                       {b.name} ({b.code})
                     </option>

@@ -19,3 +19,17 @@ export interface PaymentReceipt {
   paidAt: string
   remainingDue: number
 }
+
+export interface ReversePaymentRequest {
+  reason: string
+}
+
+export interface PaymentReversalResult {
+  reversalId: string
+  paymentId: string
+  receiptNumber: string
+  amount: number
+  reason: string
+  reversedAt: string
+  newDue: number
+}

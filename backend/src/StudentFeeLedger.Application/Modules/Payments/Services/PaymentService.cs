@@ -48,6 +48,23 @@ public sealed class PaymentService : IPaymentService
             cancellationToken);
     }
 
+    public Task<PaymentReversalDto> ReversePaymentAsync(
+        Guid paymentId,
+        ReversePaymentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw new DomainException("Reversal reason is required.", "REVERSAL_REASON_REQUIRED");
+        }
+
+        return _repository.ReversePaymentAtomicallyAsync(
+            paymentId,
+            request.Reason.Trim(),
+            request.ReversedBy?.Trim(),
+            cancellationToken);
+    }
+
     private static string ComputeRequestHash(Guid studentId, CreatePaymentRequest request)
     {
         var raw = $"{studentId:N}|{request.BranchId:N}|{request.Amount}|{request.PaymentMethod}|{request.ReceivedAt?.ToUniversalTime():O}";

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { CheckCircle2 } from 'lucide-react'
-import { useBranches } from '../../admin/hooks/useAdminQueries'
+import { useBranchContext } from '../../../app/BranchContext'
 import { useCreatePayment } from '../hooks/usePayments'
 import { ErrorAlert } from '../../../components/ErrorAlert'
 
@@ -25,19 +25,25 @@ export function TakePaymentForm({
   currentDue: number
 }) {
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
-  const branchesQuery = useBranches()
+  const { branches, selectedBranchId } = useBranchContext()
   const paymentMutation = useCreatePayment(studentId)
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
-      branchId: '',
+      branchId: selectedBranchId,
       amount: currentDue > 0 ? currentDue : 0,
       receivedAt: '',
       paymentMethod: 'Cash',
       notes: '',
     },
   })
+
+  useEffect(() => {
+    if (selectedBranchId) {
+      form.setValue('branchId', selectedBranchId)
+    }
+  }, [selectedBranchId, form])
 
   const amount = form.watch('amount') || 0
   const remainingAfter = currentDue - amount
@@ -91,7 +97,7 @@ export function TakePaymentForm({
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         >
           <option value="">Select branch</option>
-          {branchesQuery.data?.map((b) => (
+          {branches.map((b) => (
             <option key={b.branchId} value={b.branchId}>
               {b.name} ({b.code})
             </option>
