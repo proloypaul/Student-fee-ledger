@@ -1,34 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { useBranches } from '../admin/hooks/useAdminQueries'
+import { useBranchContext } from '../../app/BranchContext'
 import { useDailyCollection } from './hooks/useReports'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
 import { ErrorAlert } from '../../components/ErrorAlert'
-
-function formatDhakaTime(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Dhaka',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(iso))
-}
-
-function getTodayDhakaDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Dhaka',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
-}
+import { formatBangladeshDate, getTodayDhakaDate } from '../../utils/date'
 
 export function DailyCollectionPage() {
-  const [branchId, setBranchId] = useState('')
+  const { branches, selectedBranchId, setSelectedBranchId } = useBranchContext()
   const [date, setDate] = useState(getTodayDhakaDate)
 
-  const branchesQuery = useBranches()
-  const reportQuery = useDailyCollection(branchId, date)
+  const reportQuery = useDailyCollection(selectedBranchId, date)
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -49,12 +32,12 @@ export function DailyCollectionPage() {
           <div>
             <label className="block text-sm font-medium text-slate-700">Branch</label>
             <select
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
+              value={selectedBranchId}
+              onChange={(e) => setSelectedBranchId(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             >
               <option value="">Select branch</option>
-              {branchesQuery.data?.map((b) => (
+              {branches.map((b) => (
                 <option key={b.branchId} value={b.branchId}>
                   {b.name} ({b.code})
                 </option>
@@ -110,7 +93,7 @@ export function DailyCollectionPage() {
                         <div>
                           <p className="font-mono font-medium">{p.receiptNumber}</p>
                           <p className="text-xs text-slate-500">
-                            {p.studentName} · {formatDhakaTime(p.receivedAt)}
+                            {p.studentName} · {formatBangladeshDate(p.receivedAt)}
                           </p>
                         </div>
                         <span className="font-mono font-semibold text-emerald-700">
@@ -133,7 +116,7 @@ export function DailyCollectionPage() {
                         <div>
                           <p className="font-mono font-medium">{r.receiptNumber}</p>
                           <p className="text-xs text-slate-500">
-                            {r.studentName} · {formatDhakaTime(r.reversedAt)}
+                            {r.studentName} · {formatBangladeshDate(r.reversedAt)}
                           </p>
                           <p className="text-xs text-slate-600">Reason: {r.reason}</p>
                         </div>
