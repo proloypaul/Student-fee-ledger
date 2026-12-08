@@ -1,3 +1,4 @@
+using StudentFeeLedger.Application.Common.Interfaces;
 using StudentFeeLedger.Application.Modules.Admin.DTOs;
 using StudentFeeLedger.Application.Modules.Admin.Interfaces;
 using StudentFeeLedger.Application.Modules.Admin.Services;
@@ -10,6 +11,30 @@ namespace StudentFeeLedger.UnitTests;
 
 public class AdminServiceTests
 {
+    private sealed class FakeCacheService : ICacheService
+    {
+        public Dictionary<string, object> Store { get; } = new();
+        public int GetCalls { get; private set; }
+
+        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+        {
+            GetCalls++;
+            return Task.FromResult(Store.TryGetValue(key, out var val) ? (T?)val : default);
+        }
+
+        public Task SetAsync<T>(string key, T value, TimeSpan? expiry = null, CancellationToken cancellationToken = default)
+        {
+            if (value is not null) Store[key] = value;
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+        {
+            Store.Remove(key);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class FakeAdminRepository : IAdminRepository
     {
         public List<Branch> Branches { get; } = new();
@@ -60,7 +85,7 @@ public class AdminServiceTests
     public async Task CreateBranchAsync_CreatesBranchAndReceiptCounter()
     {
         var repo = new FakeAdminRepository();
-        var sut = new AdminService(repo);
+        var sut = new AdminService(repo, new FakeCacheService());
 
         var result = await sut.CreateBranchAsync(new CreateBranchRequest("01", "Dhaka Main", "Dhanmondi"));
 
@@ -75,7 +100,7 @@ public class AdminServiceTests
     public async Task CreateBranchAsync_DuplicateCode_ThrowsDomainException()
     {
         var repo = new FakeAdminRepository();
-        var sut = new AdminService(repo);
+        var sut = new AdminService(repo, new FakeCacheService());
         await sut.CreateBranchAsync(new CreateBranchRequest("01", "Dhaka Main"));
 
         await Assert.ThrowsAsync<DomainException>(() =>
@@ -86,7 +111,7 @@ public class AdminServiceTests
     public async Task CreateProgramAsync_WithMultipleCourses_Succeeds()
     {
         var repo = new FakeAdminRepository();
-        var sut = new AdminService(repo);
+        var sut = new AdminService(repo, new FakeCacheService());
 
         var request = new CreateProgramRequest(
             "Web Development - Spring 2027",
@@ -111,7 +136,7 @@ public class AdminServiceTests
     public async Task CreateProgramAsync_NegativeCourseFee_ThrowsDomainException()
     {
         var repo = new FakeAdminRepository();
-        var sut = new AdminService(repo);
+        var sut = new AdminService(repo, new FakeCacheService());
 
         var request = new CreateProgramRequest(
             "Invalid Program",
@@ -138,11 +163,35 @@ public class AdminServiceTests
             2000,
             18000);
 
-        var sut = new AdminService(repo);
+        var sut = new AdminService(repo, new FakeCacheService());
         var updated = await sut.UpdateCourseFeeAsync(course.Id, new UpdateCourseFeeRequest(25000));
 
         Assert.Equal(25000L, updated.Fee);
         Assert.Equal(20000L, snapshot.OriginalCourseFee);
         Assert.Equal(18000L, snapshot.FinalPayableAmount);
+    }
+
+    [Fact]
+    public async Task GetBranchesAsync_CachesOnMiss_ReturnsOnHit_AndInvalidatesOnCreate()
+    {
+        var repo = new FakeAdminRepository();
+        var cache = new FakeCacheService();
+        var sut = new AdminService(repo, cache);
+
+        await sut.CreateBranchAsync(new CreateBranchRequest("01", "Dhaka Main"));
+
+        // First call: cache miss -> populates cache
+        var first = await sut.GetBranchesAsync();
+        Assert.Single(first);
+        Assert.True(cache.Store.ContainsKey("branches:all"));
+
+        // Second call: cache hit
+        var second = await sut.GetBranchesAsync();
+        Assert.Single(second);
+        Assert.Equal(2, cache.GetCalls);
+
+        // Create another branch -> invalidates cache
+        await sut.CreateBranchAsync(new CreateBranchRequest("02", "Chittagong"));
+        Assert.False(cache.Store.ContainsKey("branches:all"));
     }
 }

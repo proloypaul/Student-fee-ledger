@@ -42,6 +42,10 @@ public static class DependencyInjection
             return ConnectionMultiplexer.Connect(options);
         });
 
+        var ttlMinutes = int.TryParse(configuration["Redis:DefaultTtlMinutes"], out var parsed) && parsed > 0
+            ? parsed
+            : 10;
+        services.AddSingleton(new CacheOptions { DefaultTtl = TimeSpan.FromMinutes(ttlMinutes) });
         services.AddScoped<ICacheService, RedisCacheService>();
         services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IAdmissionRepository, AdmissionRepository>();
