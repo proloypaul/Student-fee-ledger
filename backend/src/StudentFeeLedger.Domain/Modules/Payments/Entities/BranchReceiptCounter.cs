@@ -8,7 +8,6 @@ public class BranchReceiptCounter
     public Branch Branch { get; private set; } = null!;
 
     public long LastSequence { get; private set; }
-    public uint RowVersion { get; private set; }
 
     private BranchReceiptCounter() { }
 

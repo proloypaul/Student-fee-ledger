@@ -26,17 +26,16 @@ public sealed class AdmissionRepository : IAdmissionRepository
                 .ThenInclude(pc => pc.Course)
             .FirstOrDefaultAsync(p => p.Id == programId, cancellationToken);
 
-    public async Task AddAdmissionAsync(
+    public Task AddAdmissionAsync(
         Student student,
         Enrollment enrollment,
         IReadOnlyList<EnrollmentCourse> enrollmentCourses,
         CancellationToken cancellationToken = default)
-    {
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
-        _dbContext.Students.Add(student);
-        _dbContext.Enrollments.Add(enrollment);
-        _dbContext.EnrollmentCourses.AddRange(enrollmentCourses);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
+        => _dbContext.ExecuteInTransactionAsync(async ct =>
+        {
+            _dbContext.Students.Add(student);
+            _dbContext.Enrollments.Add(enrollment);
+            _dbContext.EnrollmentCourses.AddRange(enrollmentCourses);
+            await _dbContext.SaveChangesAsync(ct);
+        }, cancellationToken);
 }

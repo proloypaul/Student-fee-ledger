@@ -12,7 +12,6 @@ public sealed class BranchReceiptCounterConfiguration : IEntityTypeConfiguration
         builder.HasKey(x => x.BranchId);
 
         builder.Property(x => x.LastSequence).HasColumnType("bigint").IsRequired();
-        builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasOne(x => x.Branch)
             .WithOne(b => b.ReceiptCounter)

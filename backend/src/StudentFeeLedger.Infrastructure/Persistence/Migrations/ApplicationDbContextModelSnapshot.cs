@@ -256,12 +256,6 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
                     b.Property<long>("LastSequence")
                         .HasColumnType("bigint");
 
-                    b.Property<uint>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
                     b.HasKey("BranchId");
 
                     b.ToTable("branch_receipt_counters", (string)null);
