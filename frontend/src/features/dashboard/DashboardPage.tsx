@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Activity, CheckCircle2, Database, Server } from 'lucide-react'
 import { getSystemHealth } from '../../services/healthService'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
@@ -32,13 +33,21 @@ export function DashboardPage() {
               <p className="text-xs text-slate-500">Phase 01 — Foundation & Environment</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Refresh Health
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin"
+              className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Admin Setup
+            </Link>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Refresh Health
+            </button>
+          </div>
         </div>
       </header>
 
