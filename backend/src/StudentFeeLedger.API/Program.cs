@@ -44,13 +44,6 @@ builder.Services.AddCors(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-var pgConnection = builder.Configuration.GetConnectionString("DefaultConnection") ?? string.Empty;
-var redisConnection = builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379";
-
-builder.Services.AddHealthChecks()
-    .AddNpgSql(pgConnection, name: "postgresql", tags: ["ready"])
-    .AddRedis(redisConnection, name: "redis", tags: ["ready"]);
-
 var app = builder.Build();
 
 app.UseExceptionHandler();
