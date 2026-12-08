@@ -4,8 +4,8 @@ public sealed record StudentListQuery(
     string? Search = null,
     int Page = 1,
     int PageSize = 10,
-    string SortBy = "name",
-    string SortDir = "asc");
+    string SortBy = "createdAt",
+    string SortDir = "desc");
 
 public sealed record StudentListItemDto(
     Guid StudentId,

@@ -38,8 +38,8 @@ public sealed class StudentsController : ControllerBase
         [FromQuery] string? search,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        [FromQuery] string sortBy = "name",
-        [FromQuery] string sortDir = "asc",
+        [FromQuery] string sortBy = "createdAt",
+        [FromQuery] string sortDir = "desc",
         CancellationToken cancellationToken = default)
     {
         var result = await _studentLedgerService.GetStudentsAsync(

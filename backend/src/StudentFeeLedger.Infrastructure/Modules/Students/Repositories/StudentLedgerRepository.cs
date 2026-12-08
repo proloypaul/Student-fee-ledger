@@ -39,9 +39,12 @@ public sealed class StudentLedgerRepository : IStudentLedgerRepository
                 : filtered.OrderBy(s =>
                     s.Enrollment!.TotalPayable -
                     (s.Enrollment.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L)),
-            _ => spec.SortDescending
+            "name" => spec.SortDescending
                 ? filtered.OrderByDescending(s => s.FullName)
-                : filtered.OrderBy(s => s.FullName)
+                : filtered.OrderBy(s => s.FullName),
+            _ => spec.SortDescending
+                ? filtered.OrderByDescending(s => s.CreatedAt)
+                : filtered.OrderBy(s => s.CreatedAt)
         };
 
         var items = await ordered
