@@ -3,6 +3,7 @@ using Serilog;
 using StudentFeeLedger.API.Middleware;
 using StudentFeeLedger.Application;
 using StudentFeeLedger.Infrastructure;
+using StudentFeeLedger.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +46,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+await app.Services.LogDatabaseConnectionsAsync();
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();

@@ -13,16 +13,16 @@ public class Course : BaseEntity
 
     private Course() { }
 
-    public Course(string code, string name, long fee)
+    public Course(string name, long fee, string? code = null)
     {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainException("Course code is required.", "COURSE_CODE_REQUIRED");
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Course name is required.", "COURSE_NAME_REQUIRED");
         if (fee < 0)
             throw new DomainException("Course fee must be non-negative.", "INVALID_COURSE_FEE");
 
-        Code = code.Trim().ToUpperInvariant();
+        Code = string.IsNullOrWhiteSpace(code)
+            ? $"CRS-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}"
+            : code.Trim().ToUpperInvariant();
         Name = name.Trim();
         Fee = fee;
     }

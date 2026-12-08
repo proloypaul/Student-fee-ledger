@@ -42,9 +42,9 @@ docker compose up --build -d
 
 ## Endpoints
 - **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:8080/api/health
-- **Swagger UI**: http://localhost:8080/swagger
-- **Health Checks**: http://localhost:8080/health, `/health/live`, `/health/ready`
+- **Backend API**: http://localhost:9080/api/health
+- **Swagger UI**: http://localhost:9080/swagger
+- **Health Checks**: http://localhost:9080/health, `/health/live`, `/health/ready`
 
 ## Testing
 

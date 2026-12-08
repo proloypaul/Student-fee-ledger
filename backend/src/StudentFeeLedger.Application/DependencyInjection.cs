@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using StudentFeeLedger.Application.Modules.Admin.Interfaces;
+using StudentFeeLedger.Application.Modules.Admin.Services;
 using StudentFeeLedger.Application.Modules.Payments.Interfaces;
 using StudentFeeLedger.Application.Modules.Payments.Services;
 
@@ -9,6 +11,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IFinancialCalculationService, FinancialCalculationService>();
+        services.AddScoped<IAdminService, AdminService>();
         return services;
     }
 }
