@@ -5,10 +5,12 @@ using StackExchange.Redis;
 using StudentFeeLedger.Application.Common.Interfaces;
 using StudentFeeLedger.Application.Modules.Admin.Interfaces;
 using StudentFeeLedger.Application.Modules.Admission.Interfaces;
+using StudentFeeLedger.Application.Modules.Payments.Interfaces;
 using StudentFeeLedger.Application.Modules.Students.Interfaces;
 using StudentFeeLedger.Infrastructure.Caching;
 using StudentFeeLedger.Infrastructure.Modules.Admin.Repositories;
 using StudentFeeLedger.Infrastructure.Modules.Admission.Repositories;
+using StudentFeeLedger.Infrastructure.Modules.Payments.Repositories;
 using StudentFeeLedger.Infrastructure.Modules.Students.Repositories;
 using StudentFeeLedger.Infrastructure.Persistence;
 
@@ -42,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IAdmissionRepository, AdmissionRepository>();
         services.AddScoped<IStudentLedgerRepository, StudentLedgerRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
 
         services.AddHealthChecks()
             .AddNpgSql(connectionString, name: "postgresql", tags: ["ready"])

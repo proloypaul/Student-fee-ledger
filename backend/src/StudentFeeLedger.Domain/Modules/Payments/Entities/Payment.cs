@@ -28,6 +28,7 @@ public class Payment : BaseEntity
         long amount,
         string receiptNumber,
         string paymentMethod,
+        DateTimeOffset? paidAt = null,
         string? notes = null)
     {
         if (amount <= 0)
@@ -37,11 +38,16 @@ public class Payment : BaseEntity
         if (string.IsNullOrWhiteSpace(paymentMethod))
             throw new DomainException("Payment method is required.", "PAYMENT_METHOD_REQUIRED");
 
+        var effectivePaidAt = (paidAt ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        if (effectivePaidAt > DateTimeOffset.UtcNow.AddMinutes(1))
+            throw new DomainException("Payment receivedAt cannot be in the future.", "FUTURE_RECEIVED_AT");
+
         EnrollmentId = enrollmentId;
         BranchId = branchId;
         Amount = amount;
         ReceiptNumber = receiptNumber.Trim();
         PaymentMethod = paymentMethod.Trim();
+        PaidAt = effectivePaidAt;
         Notes = notes?.Trim();
     }
 }

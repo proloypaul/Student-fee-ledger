@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useStudentDetails } from './hooks/useStudents'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { TakePaymentForm } from '../payments/components/TakePaymentForm'
 
 export function StudentDetailsPage() {
   const { studentId = '' } = useParams()
@@ -129,9 +130,10 @@ export function StudentDetailsPage() {
 
               <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                 <h3 className="mb-3 font-semibold">Take Payment</h3>
-                <p className="text-sm text-slate-500">
-                  Payment collection &amp; receipt generation will be enabled in Phase 06.
-                </p>
+                <TakePaymentForm
+                  studentId={detailsQuery.data.studentId}
+                  currentDue={detailsQuery.data.financialSummary.totalDue}
+                />
               </section>
             </div>
           </>

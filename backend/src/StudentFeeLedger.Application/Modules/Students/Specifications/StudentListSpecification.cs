@@ -23,7 +23,7 @@ public sealed class StudentListSpecification
                     s.Phone.ToLower().Contains(term) ||
                     s.StudentCode.ToLower().Contains(term));
 
-        SortBy = query.SortBy?.ToLowerInvariant() ?? "name";
+        SortBy = query.SortBy?.ToLowerInvariant() ?? "createdat";
         SortDescending = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
         Skip = (query.Page - 1) * query.PageSize;
         Take = query.PageSize;

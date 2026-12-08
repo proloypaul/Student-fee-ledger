@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using StudentFeeLedger.Application.Common.Models;
 using StudentFeeLedger.Domain.Common;
+using StudentFeeLedger.Domain.Modules.Payments.Exceptions;
 
 namespace StudentFeeLedger.API.Middleware;
 
@@ -23,6 +24,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         var (statusCode, code, message) = exception switch
         {
+            PaymentExceedsDueException exceedsEx => (StatusCodes.Status422UnprocessableEntity, exceedsEx.Code, exceedsEx.Message),
+            IdempotencyConflictException conflictEx => (StatusCodes.Status409Conflict, conflictEx.Code, conflictEx.Message),
             DomainException domainEx => (StatusCodes.Status400BadRequest, domainEx.Code, domainEx.Message),
             ArgumentException argEx => (StatusCodes.Status400BadRequest, "INVALID_ARGUMENT", argEx.Message),
             KeyNotFoundException notFoundEx => (StatusCodes.Status404NotFound, "NOT_FOUND", notFoundEx.Message),

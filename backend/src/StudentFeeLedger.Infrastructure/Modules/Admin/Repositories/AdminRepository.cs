@@ -18,17 +18,16 @@ public sealed class AdminRepository : IAdminRepository
     public Task<bool> BranchCodeExistsAsync(string code, CancellationToken cancellationToken = default)
         => _dbContext.Branches.AnyAsync(b => b.Code == code, cancellationToken);
 
-    public async Task AddBranchWithCounterAsync(
+    public Task AddBranchWithCounterAsync(
         Branch branch,
         BranchReceiptCounter counter,
         CancellationToken cancellationToken = default)
-    {
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
-        _dbContext.Branches.Add(branch);
-        _dbContext.BranchReceiptCounters.Add(counter);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
+        => _dbContext.ExecuteInTransactionAsync(async ct =>
+        {
+            _dbContext.Branches.Add(branch);
+            _dbContext.BranchReceiptCounters.Add(counter);
+            await _dbContext.SaveChangesAsync(ct);
+        }, cancellationToken);
 
     public async Task<IReadOnlyList<Branch>> GetBranchesAsync(CancellationToken cancellationToken = default)
         => await _dbContext.Branches
@@ -36,19 +35,18 @@ public sealed class AdminRepository : IAdminRepository
             .OrderBy(b => b.Code)
             .ToListAsync(cancellationToken);
 
-    public async Task AddProgramWithCoursesAsync(
+    public Task AddProgramWithCoursesAsync(
         Program program,
         IReadOnlyList<Course> courses,
         IReadOnlyList<ProgramCourse> programCourses,
         CancellationToken cancellationToken = default)
-    {
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
-        _dbContext.Programs.Add(program);
-        _dbContext.Courses.AddRange(courses);
-        _dbContext.ProgramCourses.AddRange(programCourses);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
+        => _dbContext.ExecuteInTransactionAsync(async ct =>
+        {
+            _dbContext.Programs.Add(program);
+            _dbContext.Courses.AddRange(courses);
+            _dbContext.ProgramCourses.AddRange(programCourses);
+            await _dbContext.SaveChangesAsync(ct);
+        }, cancellationToken);
 
     public async Task<IReadOnlyList<Program>> GetProgramsWithCoursesAsync(CancellationToken cancellationToken = default)
         => await _dbContext.Programs
