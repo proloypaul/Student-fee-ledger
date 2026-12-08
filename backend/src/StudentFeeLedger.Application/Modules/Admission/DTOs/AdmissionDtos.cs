@@ -1,13 +1,15 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace StudentFeeLedger.Application.Modules.Admission.DTOs;
 
 public sealed record AdmitStudentRequest(
-    string Name,
-    string Mobile,
-    Guid ProgramId,
-    Guid BranchId,
-    IReadOnlyList<Guid> CourseIds,
-    decimal DiscountPercent,
-    string? Email = null);
+    [Required, StringLength(150, MinimumLength = 2)] string Name,
+    [Required, StringLength(30, MinimumLength = 6)] string Mobile,
+    [Required] Guid ProgramId,
+    [Required] Guid BranchId,
+    [Required, MinLength(1)] IReadOnlyList<Guid> CourseIds,
+    [Range(0, 100)] decimal DiscountPercent,
+    [EmailAddress, StringLength(150)] string? Email = null);
 
 public sealed record EnrollmentCourseBreakdownDto(
     Guid CourseId,

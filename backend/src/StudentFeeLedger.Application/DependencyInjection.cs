@@ -5,6 +5,8 @@ using StudentFeeLedger.Application.Modules.Admission.Interfaces;
 using StudentFeeLedger.Application.Modules.Admission.Services;
 using StudentFeeLedger.Application.Modules.Payments.Interfaces;
 using StudentFeeLedger.Application.Modules.Payments.Services;
+using StudentFeeLedger.Application.Modules.Students.Interfaces;
+using StudentFeeLedger.Application.Modules.Students.Services;
 
 namespace StudentFeeLedger.Application;
 
@@ -15,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IFinancialCalculationService, FinancialCalculationService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IAdmissionService, AdmissionService>();
+        services.AddScoped<IStudentLedgerService, StudentLedgerService>();
         return services;
     }
 }

@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { AdminSetupPage } from '../features/admin/AdminSetupPage'
 import { AdmissionPage } from '../features/admission/AdmissionPage'
+import { StudentListPage } from '../features/students/StudentListPage'
+import { StudentDetailsPage } from '../features/students/StudentDetailsPage'
 
 export function AppRouter() {
   return (
@@ -10,6 +12,8 @@ export function AppRouter() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/admin" element={<AdminSetupPage />} />
         <Route path="/admission" element={<AdmissionPage />} />
+        <Route path="/students" element={<StudentListPage />} />
+        <Route path="/students/:studentId" element={<StudentDetailsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

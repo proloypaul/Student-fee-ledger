@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Mvc;
+using StudentFeeLedger.Application.Common.Models;
 using Serilog;
 using StudentFeeLedger.API.Middleware;
 using StudentFeeLedger.Application;
@@ -13,7 +15,26 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.FromLogContext()
     .WriteTo.Console());
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(e => e.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    e => e.Key,
+                    e => e.Value!.Errors.Select(err => err.ErrorMessage).ToArray());
+
+            var response = ApiResponse<object>.Fail(
+                "VALIDATION_ERROR",
+                "One or more validation errors occurred.",
+                errors,
+                context.HttpContext.TraceIdentifier);
+
+            return new BadRequestObjectResult(response);
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -48,6 +69,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 await app.Services.LogDatabaseConnectionsAsync();
+await app.Services.SeedDatabaseAsync();
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
