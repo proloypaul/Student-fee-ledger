@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Mvc;
+using StudentFeeLedger.Application.Common.Models;
+using StudentFeeLedger.Application.Modules.Reports.DTOs;
+using StudentFeeLedger.Application.Modules.Reports.Interfaces;
+using StudentFeeLedger.Application.Modules.Reports.Services;
+
+namespace StudentFeeLedger.API.Modules.Reports.Controllers;
+
+[ApiController]
+[Route("api/branches/{branchId:guid}/collections")]
+public sealed class ReportsController : ControllerBase
+{
+    private readonly IReportsService _reportsService;
+
+    public ReportsController(IReportsService reportsService)
+    {
+        _reportsService = reportsService;
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(ApiResponse<DailyCollectionReportDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDailyCollection(
+        Guid branchId,
+        [FromQuery] DateOnly? date,
+        CancellationToken cancellationToken)
+    {
+        var effectiveDate = date ?? BangladeshTimeZoneHelper.GetCurrentDhakaDate();
+        var result = await _reportsService.GetDailyCollectionAsync(branchId, effectiveDate, cancellationToken);
+        return Ok(ApiResponse<DailyCollectionReportDto>.Ok(result, HttpContext.TraceIdentifier));
+    }
+}

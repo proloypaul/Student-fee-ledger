@@ -4,6 +4,7 @@ import { AdminSetupPage } from '../features/admin/AdminSetupPage'
 import { AdmissionPage } from '../features/admission/AdmissionPage'
 import { StudentListPage } from '../features/students/StudentListPage'
 import { StudentDetailsPage } from '../features/students/StudentDetailsPage'
+import { DailyCollectionPage } from '../features/reports/DailyCollectionPage'
 
 export function AppRouter() {
   return (
@@ -14,6 +15,7 @@ export function AppRouter() {
         <Route path="/admission" element={<AdmissionPage />} />
         <Route path="/students" element={<StudentListPage />} />
         <Route path="/students/:studentId" element={<StudentDetailsPage />} />
+        <Route path="/reports/collections" element={<DailyCollectionPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
