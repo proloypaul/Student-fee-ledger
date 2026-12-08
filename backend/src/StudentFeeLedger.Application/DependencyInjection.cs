@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using StudentFeeLedger.Application.Modules.Payments.Interfaces;
+using StudentFeeLedger.Application.Modules.Payments.Services;
 
 namespace StudentFeeLedger.Application;
 
@@ -6,7 +8,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        // Register application services, validators, and module handlers here in upcoming phases.
+        services.AddScoped<IFinancialCalculationService, FinancialCalculationService>();
         return services;
     }
 }
