@@ -35,6 +35,12 @@ export function DashboardPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              to="/admission"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Student Admission
+            </Link>
+            <Link
               to="/admin"
               className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
             >
