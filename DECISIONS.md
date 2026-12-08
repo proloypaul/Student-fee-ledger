@@ -11,3 +11,9 @@ All API endpoints return `ApiResponse<T>` with `success`, `data`, `error`, `trac
 
 ## 3. Environment Configuration
 Database and Redis connections are injected via configuration (`ConnectionStrings__DefaultConnection`, `Redis__ConnectionString`) with separate `appsettings.{Environment}.json` profiles for `Development`, `Testing`, and `Production`.
+
+## 4. Course-Wise Discount Allocation
+Course-wise discounts are allocated proportionally in whole Taka (`long`) using the **largest-remainder method**:
+1. Compute total discount with `Math.Round(TotalFee * DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero)`.
+2. For each course, compute `floor(CourseFee * TotalDiscount / TotalFee)` and track the fractional remainder.
+3. Distribute any remaining Taka one-by-one in descending order of remainder (tie-breaking by original course order) so the sum of course discounts always equals `TotalDiscount`.

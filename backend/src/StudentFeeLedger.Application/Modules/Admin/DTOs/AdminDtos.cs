@@ -1,6 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace StudentFeeLedger.Application.Modules.Admin.DTOs;
 
-public sealed record CreateBranchRequest(string Code, string Name, string? Address = null);
+public sealed record CreateBranchRequest(
+    [Required, RegularExpression(@"^\d{2}$", ErrorMessage = "Branch code must be exactly 2 digits.")] string Code,
+    [Required, StringLength(150, MinimumLength = 2)] string Name,
+    [StringLength(300)] string? Address = null);
 
 public sealed record BranchDto(
     Guid BranchId,

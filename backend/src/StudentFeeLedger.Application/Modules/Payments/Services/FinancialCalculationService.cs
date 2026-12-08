@@ -34,6 +34,50 @@ public sealed class FinancialCalculationService : IFinancialCalculationService
         return new FeeCalculationResult(totalFee, discountPercent, discountAmount, totalPayable);
     }
 
+    public IReadOnlyList<CourseDiscountAllocation> AllocateCourseDiscounts(
+        IReadOnlyList<(Guid CourseId, string CourseName, long Fee)> courses,
+        long totalFee,
+        long totalDiscount)
+    {
+        if (courses.Count == 0 || totalFee == 0 || totalDiscount == 0)
+        {
+            return courses
+                .Select(c => new CourseDiscountAllocation(c.CourseId, c.CourseName, c.Fee, 0L, c.Fee))
+                .ToList();
+        }
+
+        var allocations = new long[courses.Count];
+        var remainders = new (int Index, decimal Remainder)[courses.Count];
+        long allocatedSum = 0;
+
+        for (var i = 0; i < courses.Count; i++)
+        {
+            var exactShare = (courses[i].Fee * (decimal)totalDiscount) / totalFee;
+            var floorShare = (long)Math.Floor(exactShare);
+            allocations[i] = floorShare;
+            allocatedSum += floorShare;
+            remainders[i] = (i, exactShare - floorShare);
+        }
+
+        var remaining = totalDiscount - allocatedSum;
+        foreach (var item in remainders.OrderByDescending(r => r.Remainder).ThenBy(r => r.Index))
+        {
+            if (remaining <= 0) break;
+            allocations[item.Index] += 1;
+            remaining -= 1;
+        }
+
+        var result = new List<CourseDiscountAllocation>(courses.Count);
+        for (var i = 0; i < courses.Count; i++)
+        {
+            var c = courses[i];
+            var discount = allocations[i];
+            result.Add(new CourseDiscountAllocation(c.CourseId, c.CourseName, c.Fee, discount, c.Fee - discount));
+        }
+
+        return result;
+    }
+
     public long CalculateDue(long totalPayable, IEnumerable<(long Amount, bool IsReversed)> payments)
     {
         if (totalPayable < 0)
