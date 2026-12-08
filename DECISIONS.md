@@ -17,3 +17,6 @@ Course-wise discounts are allocated proportionally in whole Taka (`long`) using 
 1. Compute total discount with `Math.Round(TotalFee * DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero)`.
 2. For each course, compute `floor(CourseFee * TotalDiscount / TotalFee)` and track the fractional remainder.
 3. Distribute any remaining Taka one-by-one in descending order of remainder (tie-breaking by original course order) so the sum of course discounts always equals `TotalDiscount`.
+
+## 5. Global Branch Selector
+The header branch selector in the React UI is an **operational context selector** (choosing which branch counter is collecting payments or viewing reports), **not a security boundary**, as authentication is explicitly out of scope for this assignment.
