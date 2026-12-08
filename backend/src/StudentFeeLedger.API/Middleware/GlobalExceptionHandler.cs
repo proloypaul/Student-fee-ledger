@@ -26,6 +26,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         {
             PaymentExceedsDueException exceedsEx => (StatusCodes.Status422UnprocessableEntity, exceedsEx.Code, exceedsEx.Message),
             IdempotencyConflictException conflictEx => (StatusCodes.Status409Conflict, conflictEx.Code, conflictEx.Message),
+            PaymentAlreadyReversedException reversedEx => (StatusCodes.Status409Conflict, reversedEx.Code, reversedEx.Message),
             DomainException domainEx => (StatusCodes.Status400BadRequest, domainEx.Code, domainEx.Message),
             ArgumentException argEx => (StatusCodes.Status400BadRequest, "INVALID_ARGUMENT", argEx.Message),
             KeyNotFoundException notFoundEx => (StatusCodes.Status404NotFound, "NOT_FOUND", notFoundEx.Message),

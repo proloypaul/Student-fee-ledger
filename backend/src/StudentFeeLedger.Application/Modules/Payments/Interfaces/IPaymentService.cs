@@ -8,4 +8,9 @@ public interface IPaymentService
         Guid studentId,
         CreatePaymentRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<PaymentReversalDto> ReversePaymentAsync(
+        Guid paymentId,
+        ReversePaymentRequest request,
+        CancellationToken cancellationToken = default);
 }

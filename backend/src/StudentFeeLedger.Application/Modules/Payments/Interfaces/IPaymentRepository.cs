@@ -10,4 +10,10 @@ public interface IPaymentRepository
         string requestHash,
         DateTimeOffset effectivePaidAt,
         CancellationToken cancellationToken = default);
+
+    Task<PaymentReversalDto> ReversePaymentAtomicallyAsync(
+        Guid paymentId,
+        string reason,
+        string? reversedBy,
+        CancellationToken cancellationToken = default);
 }

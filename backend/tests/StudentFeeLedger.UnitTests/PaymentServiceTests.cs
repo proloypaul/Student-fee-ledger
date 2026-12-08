@@ -14,6 +14,8 @@ public class PaymentServiceTests
         public long Sequence { get; set; } = 0;
         public string BranchCode { get; set; } = "01";
         public Dictionary<string, (string Hash, PaymentReceiptDto Receipt)> Idempotency { get; } = new();
+        public Dictionary<Guid, long> Payments { get; } = new();
+        public HashSet<Guid> ReversedPayments { get; } = new();
 
         public Task<PaymentReceiptDto> ProcessPaymentAtomicallyAsync(
             Guid studentId,
@@ -47,7 +49,30 @@ public class PaymentServiceTests
                 CurrentDue);
 
             Idempotency[request.IdempotencyKey] = (requestHash, receipt);
+            Payments[receipt.PaymentId] = receipt.Amount;
             return Task.FromResult(receipt);
+        }
+
+        public Task<PaymentReversalDto> ReversePaymentAtomicallyAsync(
+            Guid paymentId,
+            string reason,
+            string? reversedBy,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Payments.TryGetValue(paymentId, out var amount))
+                throw new KeyNotFoundException($"Payment '{paymentId}' was not found.");
+            if (!ReversedPayments.Add(paymentId))
+                throw new PaymentAlreadyReversedException(paymentId);
+
+            CurrentDue += amount;
+            return Task.FromResult(new PaymentReversalDto(
+                Guid.NewGuid(),
+                paymentId,
+                "0100000001",
+                amount,
+                reason,
+                DateTimeOffset.UtcNow,
+                CurrentDue));
         }
     }
 
@@ -115,5 +140,29 @@ public class PaymentServiceTests
 
         await Assert.ThrowsAsync<IdempotencyConflictException>(() =>
             sut.ProcessPaymentAsync(studentId, new CreatePaymentRequest(branchId, 4000, null, "idem-1")));
+    }
+
+    [Fact]
+    public async Task ReversePaymentAsync_ValidAndDuplicateAndMissing_BehaveCorrectly()
+    {
+        var repo = new FakePaymentRepository { CurrentDue = 10000 };
+        var sut = new PaymentService(repo);
+        var payment = await sut.ProcessPaymentAsync(
+            Guid.NewGuid(),
+            new CreatePaymentRequest(Guid.NewGuid(), 4000, null, "pay-rev-1"));
+
+        Assert.Equal(6000L, repo.CurrentDue);
+
+        var reversal = await sut.ReversePaymentAsync(payment.PaymentId, new ReversePaymentRequest("Entered wrong amount"));
+        Assert.Equal(10000L, reversal.NewDue);
+
+        await Assert.ThrowsAsync<PaymentAlreadyReversedException>(() =>
+            sut.ReversePaymentAsync(payment.PaymentId, new ReversePaymentRequest("Second attempt")));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            sut.ReversePaymentAsync(Guid.NewGuid(), new ReversePaymentRequest("Missing")));
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            sut.ReversePaymentAsync(payment.PaymentId, new ReversePaymentRequest("   ")));
     }
 }
