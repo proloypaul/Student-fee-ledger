@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp

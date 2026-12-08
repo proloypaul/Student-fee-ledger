@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StudentFeeLedger.API/StudentFeeLedger.API.csproj" />
+    <Project Path="src/StudentFeeLedger.Application/StudentFeeLedger.Application.csproj" />
+    <Project Path="src/StudentFeeLedger.Domain/StudentFeeLedger.Domain.csproj" />
+    <Project Path="src/StudentFeeLedger.Infrastructure/StudentFeeLedger.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StudentFeeLedger.IntegrationTests/StudentFeeLedger.IntegrationTests.csproj" />
+    <Project Path="tests/StudentFeeLedger.UnitTests/StudentFeeLedger.UnitTests.csproj" />
+  </Folder>
+</Solution>
