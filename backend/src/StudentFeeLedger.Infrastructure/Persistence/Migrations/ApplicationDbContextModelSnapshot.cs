@@ -188,6 +188,8 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("BranchId", "ProgramId");
+
                     b.HasIndex("ProgramId");
 
                     b.HasIndex("StudentId");

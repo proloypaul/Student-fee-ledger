@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { to: '/admission', label: 'Student Admission', icon: UserPlus },
   { to: '/students', label: 'Student List', icon: Users },
   { to: '/reports/collections', label: 'Daily Collection', icon: BarChart3 },
+  { to: '/reports/due', label: 'Branch Due Report', icon: BarChart3 },
 ]
 
 export function AppLayout() {

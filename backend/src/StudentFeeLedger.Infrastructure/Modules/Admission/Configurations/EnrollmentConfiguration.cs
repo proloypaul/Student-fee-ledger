@@ -24,6 +24,7 @@ public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollmen
 
         builder.HasIndex(x => x.StudentId);
         builder.HasIndex(x => x.BranchId);
+        builder.HasIndex(x => new { x.BranchId, x.ProgramId });
         builder.HasIndex(x => x.ProgramId);
 
         builder.HasOne(x => x.Student)

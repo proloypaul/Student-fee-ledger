@@ -46,6 +46,10 @@ docker compose up --build -d
 - **Swagger UI**: http://localhost:9080/swagger
 - **Health Checks**: http://localhost:9080/health, `/health/live`, `/health/ready`
 
+Additional report endpoint:
+
+- `GET /api/branches/{branchId}/due-report` — returns the branch's outstanding due grouped by program.
+
 ## Testing
 
 ```bash

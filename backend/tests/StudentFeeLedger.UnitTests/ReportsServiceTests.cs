@@ -11,6 +11,16 @@ public class ReportsServiceTests
         public DateTimeOffset? CapturedStartUtc { get; private set; }
         public DateTimeOffset? CapturedEndUtc { get; private set; }
 
+        public Task<BranchDueReportDto?> GetBranchDueReportAsync(
+            Guid branchId,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<BranchDueReportDto?>(new BranchDueReportDto(
+                branchId,
+                "Dhaka Main",
+                2,
+                15250,
+                [new BranchDueProgramDto(Guid.NewGuid(), "Web Development", 2, 15250)]));
+
         public Task<DailyCollectionReportDto?> GetDailyCollectionAsync(
             Guid branchId,
             DateTimeOffset startUtc,
@@ -63,5 +73,20 @@ public class ReportsServiceTests
         Assert.Equal(10000L, report.NetCollection);
         Assert.Equal(new DateTimeOffset(2026, 12, 6, 18, 0, 0, TimeSpan.Zero), repo.CapturedStartUtc);
         Assert.Equal(new DateTimeOffset(2026, 12, 7, 18, 0, 0, TimeSpan.Zero), repo.CapturedEndUtc);
+    }
+
+    [Fact]
+    public async Task GetBranchDueReportAsync_ReturnsBranchSummary()
+    {
+        var repo = new FakeReportsRepository();
+        var sut = new ReportsService(repo);
+        var branchId = Guid.NewGuid();
+
+        var report = await sut.GetBranchDueReportAsync(branchId);
+
+        Assert.Equal(branchId, report.BranchId);
+        Assert.Equal(2, report.TotalStudents);
+        Assert.Equal(15250L, report.TotalDue);
+        Assert.Single(report.Programs);
     }
 }

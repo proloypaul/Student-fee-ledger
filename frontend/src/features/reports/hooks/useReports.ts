@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { getDailyCollection } from '../../../services/reportsService'
+import { getBranchDueReport, getDailyCollection } from '../../../services/reportsService'
+
+export function useBranchDueReport(branchId: string) {
+  return useQuery({
+    queryKey: ['branch-due-report', branchId],
+    queryFn: () => getBranchDueReport(branchId),
+    enabled: Boolean(branchId),
+  })
+}
 
 export function useDailyCollection(branchId: string, date: string) {
   return useQuery({

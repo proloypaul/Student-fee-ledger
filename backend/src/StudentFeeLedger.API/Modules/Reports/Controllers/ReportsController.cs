@@ -17,6 +17,17 @@ public sealed class ReportsController : ControllerBase
         _reportsService = reportsService;
     }
 
+    [HttpGet("/api/branches/{branchId:guid}/due-report")]
+    [ProducesResponseType(typeof(ApiResponse<BranchDueReportDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBranchDueReport(
+        Guid branchId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _reportsService.GetBranchDueReportAsync(branchId, cancellationToken);
+        return Ok(ApiResponse<BranchDueReportDto>.Ok(result, HttpContext.TraceIdentifier));
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<DailyCollectionReportDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]

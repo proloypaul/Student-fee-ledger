@@ -29,3 +29,18 @@ export interface DailyCollectionReport {
   payments: DailyCollectionPayment[]
   reversals: DailyCollectionReversal[]
 }
+
+export interface BranchDueProgram {
+  programId: string
+  programName: string
+  studentCount: number
+  totalDue: number
+}
+
+export interface BranchDueReport {
+  branchId: string
+  branchName: string
+  totalStudents: number
+  totalDue: number
+  programs: BranchDueProgram[]
+}
