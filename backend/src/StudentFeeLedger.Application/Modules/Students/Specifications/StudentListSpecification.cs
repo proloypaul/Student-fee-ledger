@@ -17,8 +17,8 @@ public sealed class StudentListSpecification
         var term = query.Search?.Trim().ToLowerInvariant();
 
         Criteria = string.IsNullOrWhiteSpace(term)
-            ? s => s.Enrollment != null
-            : s => s.Enrollment != null &&
+            ? s => s.Enrollments.Any()
+            : s => s.Enrollments.Any() &&
                    (s.FullName.ToLower().Contains(term) ||
                     s.Phone.ToLower().Contains(term) ||
                     s.StudentCode.ToLower().Contains(term));

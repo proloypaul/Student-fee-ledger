@@ -26,5 +26,9 @@ public sealed record DailyCollectionReportDto(
     long TotalPayments,
     long TotalReversals,
     long NetCollection,
+    int Page,
+    int PageSize,
+    int TotalPaymentsCount,
+    int TotalReversalsCount,
     IReadOnlyList<DailyCollectionPaymentDto> Payments,
     IReadOnlyList<DailyCollectionReversalDto> Reversals);

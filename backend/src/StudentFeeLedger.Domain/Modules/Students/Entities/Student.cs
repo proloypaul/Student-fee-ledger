@@ -10,7 +10,7 @@ public class Student : BaseEntity
     public string? Email { get; private set; }
     public string Phone { get; private set; } = string.Empty;
 
-    public Enrollment? Enrollment { get; private set; }
+    public ICollection<Enrollment> Enrollments { get; private set; } = new List<Enrollment>();
 
     private Student() { }
 

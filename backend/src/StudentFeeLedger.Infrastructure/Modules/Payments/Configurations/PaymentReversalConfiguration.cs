@@ -15,6 +15,7 @@ public sealed class PaymentReversalConfiguration : IEntityTypeConfiguration<Paym
         builder.Property(x => x.ReversedBy).HasMaxLength(150);
 
         builder.HasIndex(x => x.PaymentId).IsUnique();
+        builder.HasIndex(x => x.ReversedAt);
 
         builder.HasOne(x => x.Payment)
             .WithOne(p => p.Reversal)

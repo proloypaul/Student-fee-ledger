@@ -83,6 +83,7 @@ export function AdmissionPage() {
     admitMutation.mutate({
       ...data,
       email: data.email || undefined,
+      idempotencyKey: crypto.randomUUID(),
     })
   }
 

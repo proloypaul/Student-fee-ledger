@@ -14,3 +14,9 @@ export function getTodayDhakaDate(): string {
     day: '2-digit',
   }).format(new Date())
 }
+
+export function dhakaLocalInputToUtcIso(localValue: string): string {
+  // datetime-local produces "YYYY-MM-DDTHH:mm"; interpret it explicitly as Asia/Dhaka (+06:00)
+  const normalized = localValue.length === 16 ? `${localValue}:00` : localValue
+  return new Date(`${normalized}+06:00`).toISOString()
+}

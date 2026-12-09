@@ -19,6 +19,8 @@ public sealed class ReportsRepository : IReportsRepository
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
         string dateString,
+        int page = 1,
+        int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
         var branch = await _dbContext.Branches
@@ -32,10 +34,24 @@ public sealed class ReportsRepository : IReportsRepository
             return null;
         }
 
-        var payments = await _dbContext.Payments
+        var paymentsQuery = _dbContext.Payments
             .AsNoTracking()
-            .Where(p => p.BranchId == branchId && p.PaidAt >= startUtc && p.PaidAt < endUtc)
+            .Where(p => p.BranchId == branchId && p.PaidAt >= startUtc && p.PaidAt < endUtc);
+
+        var reversalsQuery = _dbContext.PaymentReversals
+            .AsNoTracking()
+            .Where(r => r.Payment.BranchId == branchId && r.ReversedAt >= startUtc && r.ReversedAt < endUtc);
+
+        var totalPayments = await paymentsQuery.SumAsync(p => (long?)p.Amount, cancellationToken) ?? 0L;
+        var totalPaymentsCount = await paymentsQuery.CountAsync(cancellationToken);
+
+        var totalReversals = await reversalsQuery.SumAsync(r => (long?)r.Payment.Amount, cancellationToken) ?? 0L;
+        var totalReversalsCount = await reversalsQuery.CountAsync(cancellationToken);
+
+        var payments = await paymentsQuery
             .OrderBy(p => p.PaidAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(p => new DailyCollectionPaymentDto(
                 p.Id,
                 p.ReceiptNumber,
@@ -46,10 +62,10 @@ public sealed class ReportsRepository : IReportsRepository
                 p.PaidAt))
             .ToListAsync(cancellationToken);
 
-        var reversals = await _dbContext.PaymentReversals
-            .AsNoTracking()
-            .Where(r => r.Payment.BranchId == branchId && r.ReversedAt >= startUtc && r.ReversedAt < endUtc)
+        var reversals = await reversalsQuery
             .OrderBy(r => r.ReversedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(r => new DailyCollectionReversalDto(
                 r.Id,
                 r.PaymentId,
@@ -61,9 +77,6 @@ public sealed class ReportsRepository : IReportsRepository
                 r.ReversedAt))
             .ToListAsync(cancellationToken);
 
-        var totalPayments = payments.Sum(p => p.Amount);
-        var totalReversals = reversals.Sum(r => r.Amount);
-
         return new DailyCollectionReportDto(
             branch.Id,
             branch.Name,
@@ -71,6 +84,10 @@ public sealed class ReportsRepository : IReportsRepository
             totalPayments,
             totalReversals,
             totalPayments - totalReversals,
+            page,
+            pageSize,
+            totalPaymentsCount,
+            totalReversalsCount,
             payments,
             reversals);
     }
