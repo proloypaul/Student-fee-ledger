@@ -1,6 +1,16 @@
 import { apiClient } from '../lib/api-client'
 import type { ApiResponse } from '../types/api'
-import type { DailyCollectionReport } from '../types/reports'
+import type { BranchDueReport, DailyCollectionReport } from '../types/reports'
+
+export async function getBranchDueReport(branchId: string): Promise<BranchDueReport> {
+  const res = await apiClient.get<ApiResponse<BranchDueReport>>(
+    `/branches/${branchId}/due-report`,
+  )
+  if (!res.data.success || !res.data.data) {
+    throw new Error(res.data.error?.message || 'Failed to load branch due report')
+  }
+  return res.data.data
+}
 
 export async function getDailyCollection(
   branchId: string,

@@ -14,6 +14,81 @@ public sealed class ReportsRepository : IReportsRepository
         _dbContext = dbContext;
     }
 
+    public async Task<BranchDueReportDto?> GetBranchDueReportAsync(
+        Guid branchId,
+        CancellationToken cancellationToken = default)
+    {
+        var branch = await _dbContext.Branches
+            .AsNoTracking()
+            .Where(b => b.Id == branchId)
+            .Select(b => new { b.Id, b.Name })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (branch is null)
+        {
+            return null;
+        }
+
+        var enrollments = _dbContext.Enrollments
+            .AsNoTracking()
+            .Where(e => e.BranchId == branchId);
+
+        // Keep both aggregates simple and independently translatable by EF Core.
+        // The result sets contain one row per program, not one row per payment.
+        var programTotals = await enrollments
+            .GroupBy(enrollment => new
+            {
+                enrollment.ProgramId,
+                ProgramName = enrollment.Program.Name
+            })
+            .Select(group => new
+            {
+                group.Key.ProgramId,
+                group.Key.ProgramName,
+                StudentCount = group.Select(enrollment => enrollment.StudentId).Distinct().Count(),
+                TotalPayable = group.Sum(enrollment => enrollment.TotalPayable)
+            })
+            .ToListAsync(cancellationToken);
+
+        var paidTotals = await _dbContext.Payments
+            .AsNoTracking()
+            .Where(payment => payment.Enrollment.BranchId == branchId && payment.Reversal == null)
+            .GroupBy(payment => new
+            {
+                payment.Enrollment.ProgramId,
+                ProgramName = payment.Enrollment.Program.Name
+            })
+            .Select(group => new
+            {
+                group.Key.ProgramId,
+                PaidAmount = group.Sum(payment => payment.Amount)
+            })
+            .ToListAsync(cancellationToken);
+
+        var paidByProgram = paidTotals.ToDictionary(row => row.ProgramId, row => row.PaidAmount);
+        var programRows = programTotals
+            .Select(row => new BranchDueProgramDto(
+                row.ProgramId,
+                row.ProgramName,
+                row.StudentCount,
+                row.TotalPayable - (paidByProgram.GetValueOrDefault(row.ProgramId))))
+            .OrderByDescending(row => row.TotalDue)
+            .ThenBy(row => row.ProgramName)
+            .ToList();
+
+        var totalStudents = await enrollments
+            .Select(e => e.StudentId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        return new BranchDueReportDto(
+            branch.Id,
+            branch.Name,
+            totalStudents,
+            programRows.Sum(row => row.TotalDue),
+            programRows);
+    }
+
     public async Task<DailyCollectionReportDto?> GetDailyCollectionAsync(
         Guid branchId,
         DateTimeOffset startUtc,

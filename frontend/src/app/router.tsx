@@ -7,6 +7,7 @@ import { AdmissionPage } from '../features/admission/AdmissionPage'
 import { StudentListPage } from '../features/students/StudentListPage'
 import { StudentDetailsPage } from '../features/students/StudentDetailsPage'
 import { DailyCollectionPage } from '../features/reports/DailyCollectionPage'
+import { BranchDueReportPage } from '../features/reports/BranchDueReportPage'
 
 export function AppRouter() {
   return (
@@ -20,6 +21,7 @@ export function AppRouter() {
             <Route path="/students" element={<StudentListPage />} />
             <Route path="/students/:studentId" element={<StudentDetailsPage />} />
             <Route path="/reports/collections" element={<DailyCollectionPage />} />
+            <Route path="/reports/due" element={<BranchDueReportPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

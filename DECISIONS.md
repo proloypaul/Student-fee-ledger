@@ -20,3 +20,9 @@ Course-wise discounts are allocated proportionally in whole Taka (`long`) using 
 
 ## 5. Global Branch Selector
 The header branch selector in the React UI is an **operational context selector** (choosing which branch counter is collecting payments or viewing reports), **not a security boundary**, as authentication is explicitly out of scope for this assignment.
+
+## 6. Branch Due Report
+- The branch due report is implemented in the existing Reports module at `GET /api/branches/{branchId}/due-report`.
+- It aggregates enrollment balances by program in PostgreSQL and returns only summary rows; student and payment histories are not loaded into application memory.
+- Valid payments exclude reversed payments, and the report supports multiple enrollments per student while counting distinct students at branch level.
+- The `(BranchId, ProgramId)` enrollment index supports the branch/program grouping query.

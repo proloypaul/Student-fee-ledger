@@ -12,6 +12,14 @@ public sealed class ReportsService : IReportsService
         _repository = repository;
     }
 
+    public async Task<BranchDueReportDto> GetBranchDueReportAsync(
+        Guid branchId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _repository.GetBranchDueReportAsync(branchId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Branch '{branchId}' was not found.");
+    }
+
     public async Task<DailyCollectionReportDto> GetDailyCollectionAsync(
         Guid branchId,
         DateOnly date,

@@ -4,6 +4,10 @@ namespace StudentFeeLedger.Application.Modules.Reports.Interfaces;
 
 public interface IReportsRepository
 {
+    Task<BranchDueReportDto?> GetBranchDueReportAsync(
+        Guid branchId,
+        CancellationToken cancellationToken = default);
+
     Task<DailyCollectionReportDto?> GetDailyCollectionAsync(
         Guid branchId,
         DateTimeOffset startUtc,
