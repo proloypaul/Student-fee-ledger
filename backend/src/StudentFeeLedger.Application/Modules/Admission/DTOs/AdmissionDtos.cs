@@ -9,7 +9,8 @@ public sealed record AdmitStudentRequest(
     [Required] Guid BranchId,
     [Required, MinLength(1)] IReadOnlyList<Guid> CourseIds,
     [Range(0, 100)] decimal DiscountPercent,
-    [EmailAddress, StringLength(150)] string? Email = null);
+    [EmailAddress, StringLength(150)] string? Email = null,
+    [StringLength(100)] string? IdempotencyKey = null);
 
 public sealed record EnrollmentCourseBreakdownDto(
     Guid CourseId,

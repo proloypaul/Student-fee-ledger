@@ -190,8 +190,7 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProgramId");
 
-                    b.HasIndex("StudentId")
-                        .IsUnique();
+                    b.HasIndex("StudentId");
 
                     b.ToTable("enrollments", null, t =>
                         {
@@ -355,6 +354,8 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReceiptNumber")
                         .IsUnique();
 
+                    b.HasIndex("BranchId", "PaidAt");
+
                     b.ToTable("payments", null, t =>
                         {
                             t.HasCheckConstraint("ck_payments_amount_positive", "\"Amount\" > 0");
@@ -392,6 +393,8 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PaymentId")
                         .IsUnique();
+
+                    b.HasIndex("ReversedAt");
 
                     b.ToTable("payment_reversals", (string)null);
                 });
@@ -469,8 +472,8 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("StudentFeeLedger.Domain.Modules.Students.Entities.Student", "Student")
-                        .WithOne("Enrollment")
-                        .HasForeignKey("StudentFeeLedger.Domain.Modules.Admission.Entities.Enrollment", "StudentId")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -574,7 +577,7 @@ namespace StudentFeeLedger.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StudentFeeLedger.Domain.Modules.Students.Entities.Student", b =>
                 {
-                    b.Navigation("Enrollment");
+                    b.Navigation("Enrollments");
                 });
 #pragma warning restore 612, 618
         }

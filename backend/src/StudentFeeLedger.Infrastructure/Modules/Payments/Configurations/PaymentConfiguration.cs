@@ -21,6 +21,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.HasIndex(x => x.ReceiptNumber).IsUnique();
         builder.HasIndex(x => x.EnrollmentId);
         builder.HasIndex(x => x.BranchId);
+        builder.HasIndex(x => new { x.BranchId, x.PaidAt });
 
         builder.HasOne(x => x.Enrollment)
             .WithMany(e => e.Payments)

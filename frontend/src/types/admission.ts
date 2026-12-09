@@ -6,6 +6,7 @@ export interface AdmitStudentRequest {
   courseIds: string[]
   discountPercent: number
   email?: string
+  idempotencyKey?: string
 }
 
 export interface EnrollmentCourseBreakdown {

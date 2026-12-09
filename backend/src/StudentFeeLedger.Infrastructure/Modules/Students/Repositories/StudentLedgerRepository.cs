@@ -19,46 +19,56 @@ public sealed class StudentLedgerRepository : IStudentLedgerRepository
         StudentListQuery query,
         CancellationToken cancellationToken = default)
     {
-        var spec = new StudentListSpecification(query);
-
-        var filtered = _dbContext.Students
+        var term = query.Search?.Trim();
+        var baseQuery = _dbContext.Students
             .AsNoTracking()
-            .Where(spec.Criteria);
+            .Where(s => s.Enrollments.Any());
 
-        var totalCount = await filtered.CountAsync(cancellationToken);
-
-        var ordered = spec.SortBy switch
+        if (!string.IsNullOrWhiteSpace(term))
         {
-            "totalpayable" => spec.SortDescending
-                ? filtered.OrderByDescending(s => s.Enrollment!.TotalPayable)
-                : filtered.OrderBy(s => s.Enrollment!.TotalPayable),
-            "totaldue" => spec.SortDescending
-                ? filtered.OrderByDescending(s =>
-                    s.Enrollment!.TotalPayable -
-                    (s.Enrollment.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L))
-                : filtered.OrderBy(s =>
-                    s.Enrollment!.TotalPayable -
-                    (s.Enrollment.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L)),
-            "name" => spec.SortDescending
-                ? filtered.OrderByDescending(s => s.FullName)
-                : filtered.OrderBy(s => s.FullName),
-            _ => spec.SortDescending
-                ? filtered.OrderByDescending(s => s.CreatedAt)
-                : filtered.OrderBy(s => s.CreatedAt)
+            var pattern = $"%{term}%";
+            baseQuery = baseQuery.Where(s =>
+                EF.Functions.ILike(s.FullName, pattern) ||
+                EF.Functions.ILike(s.Phone, pattern) ||
+                EF.Functions.ILike(s.StudentCode, pattern));
+        }
+
+        var totalCount = await baseQuery.CountAsync(cancellationToken);
+
+        var desc = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        var ordered = (query.SortBy?.ToLowerInvariant()) switch
+        {
+            "totalpayable" => desc
+                ? baseQuery.OrderByDescending(s => s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable)
+                : baseQuery.OrderBy(s => s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable),
+            "totaldue" => desc
+                ? baseQuery.OrderByDescending(s =>
+                    s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable -
+                    (s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L))
+                : baseQuery.OrderBy(s =>
+                    s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable -
+                    (s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L)),
+            "name" => desc
+                ? baseQuery.OrderByDescending(s => s.FullName)
+                : baseQuery.OrderBy(s => s.FullName),
+            _ => desc
+                ? baseQuery.OrderByDescending(s => s.CreatedAt)
+                : baseQuery.OrderBy(s => s.CreatedAt)
         };
 
         var items = await ordered
-            .Skip(spec.Skip)
-            .Take(spec.Take)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(s => new StudentListItemDto(
                 s.Id,
                 s.StudentCode,
                 s.FullName,
                 s.Phone,
-                s.Enrollment!.Program.Name,
-                s.Enrollment.TotalPayable,
-                s.Enrollment.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L,
-                s.Enrollment.TotalPayable - (s.Enrollment.Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L)))
+                s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().Program.Name,
+                s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable,
+                s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L,
+                s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().TotalPayable -
+                (s.Enrollments.OrderByDescending(e => e.EnrolledAt).First().Payments.Where(p => p.Reversal == null).Sum(p => (long?)p.Amount) ?? 0L)))
             .ToListAsync(cancellationToken);
 
         var totalPages = (int)Math.Ceiling(totalCount / (double)query.PageSize);
@@ -71,23 +81,23 @@ public sealed class StudentLedgerRepository : IStudentLedgerRepository
     {
         var student = await _dbContext.Students
             .AsNoTracking()
-            .Include(s => s.Enrollment!)
+            .AsSplitQuery()
+            .Include(s => s.Enrollments)
                 .ThenInclude(e => e.Branch)
-            .Include(s => s.Enrollment!)
+            .Include(s => s.Enrollments)
                 .ThenInclude(e => e.Program)
-            .Include(s => s.Enrollment!)
+            .Include(s => s.Enrollments)
                 .ThenInclude(e => e.EnrollmentCourses)
-            .Include(s => s.Enrollment!)
+            .Include(s => s.Enrollments)
                 .ThenInclude(e => e.Payments)
                     .ThenInclude(p => p.Reversal)
             .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
 
-        if (student?.Enrollment is null)
+        var enrollment = student?.Enrollments.OrderByDescending(e => e.EnrolledAt).FirstOrDefault();
+        if (student is null || enrollment is null)
         {
             return null;
         }
-
-        var enrollment = student.Enrollment;
         var validPaid = enrollment.Payments
             .Where(p => p.Reversal is null)
             .Sum(p => p.Amount);

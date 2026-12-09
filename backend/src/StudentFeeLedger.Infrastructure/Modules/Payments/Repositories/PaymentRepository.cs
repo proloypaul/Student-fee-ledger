@@ -29,24 +29,42 @@ public sealed class PaymentRepository : IPaymentRepository
     {
         return _dbContext.ExecuteInTransactionAsync(async ct =>
         {
-            // 1. Check idempotency record
-            var existingIdempotency = await _dbContext.IdempotencyRecords
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    x => x.IdempotencyKey == request.IdempotencyKey && x.Scope == PaymentScope,
-                    ct);
+            // 1. Atomically claim the idempotency key (prevents concurrent duplicate race)
+            var claimId = Guid.NewGuid();
+            var now = DateTimeOffset.UtcNow;
+            var expiresAt = now.AddDays(7);
 
-            if (existingIdempotency is not null)
+            var claimedRows = await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO idempotency_records
+                    ("Id", "IdempotencyKey", "Scope", "RequestHash", "ResponseStatusCode", "ResponseBody", "ExpiresAt", "CreatedAt")
+                VALUES
+                    ({claimId}, {request.IdempotencyKey}, {PaymentScope}, {requestHash}, {0}, {"{}"}, {expiresAt}, {now})
+                ON CONFLICT ("IdempotencyKey", "Scope") DO NOTHING
+                """,
+                ct);
+
+            if (claimedRows == 0)
             {
-                if (!string.Equals(existingIdempotency.RequestHash, requestHash, StringComparison.Ordinal))
-                {
-                    throw new IdempotencyConflictException(request.IdempotencyKey);
-                }
+                // Another transaction already claimed or completed this key; lock it to wait for completion
+                var existing = await _dbContext.IdempotencyRecords
+                    .FromSqlInterpolated(
+                        $"SELECT * FROM idempotency_records WHERE \"IdempotencyKey\" = {request.IdempotencyKey} AND \"Scope\" = {PaymentScope} FOR UPDATE")
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(ct);
 
-                var cached = JsonSerializer.Deserialize<PaymentReceiptDto>(existingIdempotency.ResponseBody, JsonOptions);
-                if (cached is not null)
+                if (existing is not null)
                 {
-                    return cached;
+                    if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
+                    {
+                        throw new IdempotencyConflictException(request.IdempotencyKey);
+                    }
+
+                    var cached = JsonSerializer.Deserialize<PaymentReceiptDto>(existing.ResponseBody, JsonOptions);
+                    if (cached is not null && existing.ResponseStatusCode == 201)
+                    {
+                        return cached;
+                    }
                 }
             }
 
@@ -104,18 +122,19 @@ public sealed class PaymentRepository : IPaymentRepository
                 payment.PaidAt,
                 remainingDue);
 
-            var idempotencyRecord = new IdempotencyRecord(
-                request.IdempotencyKey,
-                PaymentScope,
-                requestHash,
-                201,
-                JsonSerializer.Serialize(receiptDto, JsonOptions),
-                DateTimeOffset.UtcNow.AddDays(7));
+            var serializedReceipt = JsonSerializer.Serialize(receiptDto, JsonOptions);
 
             _dbContext.Payments.Add(payment);
-            _dbContext.IdempotencyRecords.Add(idempotencyRecord);
-
             await _dbContext.SaveChangesAsync(ct);
+
+            await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                UPDATE idempotency_records
+                SET "ResponseStatusCode" = {201}, "ResponseBody" = {serializedReceipt}
+                WHERE "Id" = {claimId}
+                """,
+                ct);
+
             return receiptDto;
         }, cancellationToken);
     }

@@ -16,6 +16,8 @@ public class ReportsServiceTests
             DateTimeOffset startUtc,
             DateTimeOffset endUtc,
             string dateString,
+            int page = 1,
+            int pageSize = 50,
             CancellationToken cancellationToken = default)
         {
             CapturedStartUtc = startUtc;
@@ -28,6 +30,10 @@ public class ReportsServiceTests
                 15000,
                 5000,
                 10000,
+                page,
+                pageSize,
+                0,
+                0,
                 [],
                 []));
         }

@@ -9,5 +9,7 @@ public interface IReportsRepository
         DateTimeOffset startUtc,
         DateTimeOffset endUtc,
         string dateString,
+        int page = 1,
+        int pageSize = 50,
         CancellationToken cancellationToken = default);
 }

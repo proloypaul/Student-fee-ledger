@@ -23,10 +23,12 @@ public sealed class ReportsController : ControllerBase
     public async Task<IActionResult> GetDailyCollection(
         Guid branchId,
         [FromQuery] DateOnly? date,
-        CancellationToken cancellationToken)
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken cancellationToken = default)
     {
         var effectiveDate = date ?? BangladeshTimeZoneHelper.GetCurrentDhakaDate();
-        var result = await _reportsService.GetDailyCollectionAsync(branchId, effectiveDate, cancellationToken);
+        var result = await _reportsService.GetDailyCollectionAsync(branchId, effectiveDate, page, pageSize, cancellationToken);
         return Ok(ApiResponse<DailyCollectionReportDto>.Ok(result, HttpContext.TraceIdentifier));
     }
 }

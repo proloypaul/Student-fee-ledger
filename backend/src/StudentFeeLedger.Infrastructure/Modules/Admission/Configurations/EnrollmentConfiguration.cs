@@ -22,13 +22,13 @@ public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollmen
         builder.Property(x => x.DiscountAmount).HasColumnType("bigint").IsRequired();
         builder.Property(x => x.TotalPayable).HasColumnType("bigint").IsRequired();
 
-        builder.HasIndex(x => x.StudentId).IsUnique();
+        builder.HasIndex(x => x.StudentId);
         builder.HasIndex(x => x.BranchId);
         builder.HasIndex(x => x.ProgramId);
 
         builder.HasOne(x => x.Student)
-            .WithOne(s => s.Enrollment)
-            .HasForeignKey<Enrollment>(x => x.StudentId)
+            .WithMany(s => s.Enrollments)
+            .HasForeignKey(x => x.StudentId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Branch)

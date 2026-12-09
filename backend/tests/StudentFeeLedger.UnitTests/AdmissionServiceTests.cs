@@ -25,16 +25,19 @@ public class AdmissionServiceTests
         public Task<Program?> GetProgramWithCoursesAsync(Guid programId, CancellationToken cancellationToken = default)
             => Task.FromResult(Programs.TryGetValue(programId, out var p) ? p : null);
 
-        public Task AddAdmissionAsync(
+        public Task<AdmitStudentResponse> AddAdmissionAsync(
             Student student,
             Enrollment enrollment,
             IReadOnlyList<EnrollmentCourse> enrollmentCourses,
+            AdmitStudentResponse response,
+            string? idempotencyKey = null,
+            string? requestHash = null,
             CancellationToken cancellationToken = default)
         {
             Students.Add(student);
             Enrollments.Add(enrollment);
             EnrollmentCourses.AddRange(enrollmentCourses);
-            return Task.CompletedTask;
+            return Task.FromResult(response);
         }
     }
 

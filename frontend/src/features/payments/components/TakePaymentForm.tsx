@@ -6,6 +6,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { useBranchContext } from '../../../app/BranchContext'
 import { useCreatePayment } from '../hooks/usePayments'
 import { ErrorAlert } from '../../../components/ErrorAlert'
+import { dhakaLocalInputToUtcIso } from '../../../utils/date'
 
 const paymentSchema = z.object({
   branchId: z.string().min(1, 'Branch is required'),
@@ -25,7 +26,8 @@ export function TakePaymentForm({
   currentDue: number
 }) {
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
-  const { branches, selectedBranchId } = useBranchContext()
+  // const { branches, selectedBranchId } = useBranchContext()
+  const { branches, selectedBranchId, setSelectedBranchId } = useBranchContext()
   const paymentMutation = useCreatePayment(studentId)
 
   const form = useForm<PaymentFormValues>({
@@ -53,7 +55,7 @@ export function TakePaymentForm({
       {
         branchId: data.branchId,
         amount: data.amount,
-        receivedAt: data.receivedAt ? new Date(data.receivedAt).toISOString() : undefined,
+        receivedAt: data.receivedAt ? dhakaLocalInputToUtcIso(data.receivedAt) : undefined,
         idempotencyKey,
         paymentMethod: data.paymentMethod,
         notes: data.notes || undefined,
@@ -93,7 +95,9 @@ export function TakePaymentForm({
       <div>
         <label className="block text-sm font-medium text-slate-700">Selected Branch</label>
         <select
-          {...form.register('branchId')}
+          {...form.register('branchId', {
+            onChange: (e) => setSelectedBranchId(e.target.value),
+          })}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         >
           <option value="">Select branch</option>
@@ -152,9 +156,8 @@ export function TakePaymentForm({
         <div className="flex justify-between">
           <span className="text-slate-600">Remaining after payment</span>
           <span
-            className={`font-mono font-semibold ${
-              remainingAfter < 0 ? 'text-red-600' : 'text-emerald-700'
-            }`}
+            className={`font-mono font-semibold ${remainingAfter < 0 ? 'text-red-600' : 'text-emerald-700'
+              }`}
           >
             ৳{remainingAfter.toLocaleString()}
           </span>

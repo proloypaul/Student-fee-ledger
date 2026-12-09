@@ -90,9 +90,7 @@ public sealed class AdmissionService : IAdmissionService
                 a.FinalPayable))
             .ToList();
 
-        await _repository.AddAdmissionAsync(student, enrollment, enrollmentCourses, cancellationToken);
-
-        return new AdmitStudentResponse(
+        var response = new AdmitStudentResponse(
             student.Id,
             student.StudentCode,
             student.FullName,
@@ -111,5 +109,20 @@ public sealed class AdmissionService : IAdmissionService
                 a.OriginalFee,
                 a.AllocatedDiscount,
                 a.FinalPayable)).ToList());
+
+        var requestHash = string.IsNullOrWhiteSpace(request.IdempotencyKey)
+            ? null
+            : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(
+                    $"{request.Name}|{request.Mobile}|{request.BranchId:N}|{request.ProgramId:N}|{request.DiscountPercent}|{string.Join(",", request.CourseIds.OrderBy(x => x))}")));
+
+        return await _repository.AddAdmissionAsync(
+            student,
+            enrollment,
+            enrollmentCourses,
+            response,
+            request.IdempotencyKey?.Trim(),
+            requestHash,
+            cancellationToken);
     }
 }
