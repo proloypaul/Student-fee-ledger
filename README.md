@@ -80,10 +80,7 @@ npm run dev
 ## URLs
 
 - Frontend: <http://localhost:5173>
-- API health: <http://localhost:9080/health>
-- Liveness: <http://localhost:9080/health/live>
-- Readiness: <http://localhost:9080/health/ready>
-- Swagger: <http://localhost:9080/swagger>
+- Swagger: <http://localhost:<BACKEND_PORT>/swagger>
 
 ## Test commands
 
@@ -120,14 +117,6 @@ npm ci
 npm run build
 ```
 
-Frontend unit/component tests:
-
-```bash
-cd frontend
-npm ci
-npm test
-```
-
 Frontend browser end-to-end tests (Chromium):
 
 ```bash
@@ -150,7 +139,6 @@ Latest verified local results:
 |---|---:|
 | Backend unit tests | 33 passed |
 | Backend integration/concurrency tests | 9 passed |
-| Frontend Vitest tests | 3 passed |
 | Frontend Playwright end-to-end tests | 5 passed |
 
 The backend Release build completed with zero warnings and zero errors after
@@ -220,13 +208,40 @@ All results are from one local API process and local Docker services. They are
 observations for these specific workloads, not production capacity guarantees.
 Capacity depends on hardware, database state, contention, and workload mix.
 
-## Git history and submission documents
+## Git Commit history 
 
 The repository preserves its feature-sized commit history. Review it with:
 
 ```bash
 git log --oneline --decorate --graph
 ```
+
+| Commit | Type | Description |
+|:---|:---|:---|
+| `7530532` | Initial Setup | Scaffolded project structure with .NET backend, React frontend, and infrastructure configuration. |
+| `eaa0b1a` | Feature | Implemented core domain entities, database configurations, and initial migration. |
+| `1b2c3f4` | Feature | Implemented admin module with branches, courses, and programs management APIs. |
+| `dcbaefe` | Refactor | Modularized AdminSetupPage components and queries. |
+| `dc87bf0` | Feature | Implemented student admission workflow with course-wise discount allocation and unit tests. |
+| `767c05a` | Feature | Added student ledger management and frontend views. |
+| `58be3bf` | Feature | Implemented payment processing module and API endpoints. |
+| `6923806` | Refactor | Updated default student sorting to `createdAt` descending. |
+| `2c9b872` | Feature | Implemented payment reversal functionality in backend and frontend. |
+| `b30bd92` | Feature | Implemented daily collection report module for backend and frontend. |
+| `9fd5429` | Feature | Integrated Redis caching layer into the admin service. |
+| `461cc04` | Feature | Added global branch selection context and application layout shell. |
+| `555105a` | Refactor | Integrated BranchContext into AdmissionPage and DailyCollectionPage. |
+| `cbd404a` | Feature | Added idempotency support for student admissions and pagination for daily collection reports. |
+| `7e387c7` | Feature | Added branch due report API endpoint and UI page. |
+| `bb014ea` | Refactor | Optimized reports repository queries using raw SQL and JSON aggregation. |
+| `e2ae506` | Testing | Added payment concurrency integration tests and load-test script. |
+| `49278b0` | Testing | Added integration tests for reports and load-test scripts. |
+| `a2b4075` | Merge | Merged test-code branch into development. |
+| `ab5a2d2` | Refactor | Enhanced database seeder with development-only environment checks and robust bulk data generation. |
+| `c972863` | Refactor | Updated AI usage logs and architectural decision documentation. |
+| `036fcc3` | Fix | Updated package dependencies and Testcontainers; resolved database seeder and testing issues. |
+| `d1a3dbb` | Testing & Documentation | Added Playwright E2E tests and updated documentation and load-test scripts. |
+
 
 - DECISIONS.md: assumptions, trade-offs, and production changes
 - AI_USAGE.md: AI tooling, repository rules, assisted areas, mistakes, and human verification
@@ -235,6 +250,4 @@ git log --oneline --decorate --graph
 
 This is an assignment implementation with production-oriented transaction, idempotency, reporting, caching, and testing patterns. Admission and payment use async/await for database I/O, but are handled inline in the HTTP request; the API waits for the transaction to complete before returning the final result. No background queue is used. For peak-season bursts, a durable event queue is a possible production improvement to absorb bursts and smooth database work; it does not automatically increase database throughput.
 
-A queued payment would still need the consumer to recheck due and atomically commit the payment and branch receipt counter in PostgreSQL. The UI and API would also need pending states, durable idempotency, safe message retries/deduplication, and failure reconciliation. This introduces eventual consistency and operational complexity, so it should be considered after production-shaped load tests demonstrate a need. The queue-based approach is documented as a future option in [DECISIONS.md](DECISIONS.md); it is not implemented in this assignment.
-
-Before production use, add authentication/RBAC, audit identity, controlled migration deployment, backup and recovery procedures, observability, secret management, rate limiting, and production-sized load testing. See DECISIONS.md.
+Before production use, add authentication/RBAC, audit identity, controlled migration deployment, backup and recovery procedures, observability, secret management, rate limiting, and production-sized load testing. See [DECISIONS.md](DECISIONS.md).
