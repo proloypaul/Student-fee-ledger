@@ -7,6 +7,7 @@ obj/
 
 # Node / Frontend
 node_modules/
+playwright-report/
 dist/
 .vite/
 

@@ -10,13 +10,13 @@ export const options = {
     concurrent_payments: {
       executor: 'shared-iterations',
       vus: 20,
-      iterations: 100,
+      iterations: 400,
       maxDuration: '30s',
     },
   },
 };
 
-const BASE_URL = __ENV.API_BASE_URL || 'http://localhost:9080/api';
+const BASE_URL = __ENV.API_BASE_URL || 'http://localhost:8080/api';
 const STUDENT_ID = __ENV.STUDENT_ID || '';
 const BRANCH_ID = __ENV.BRANCH_ID || '';
 

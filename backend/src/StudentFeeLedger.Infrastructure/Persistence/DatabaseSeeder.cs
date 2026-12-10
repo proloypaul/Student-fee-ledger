@@ -59,12 +59,11 @@ public static class DatabaseSeeder
             var enrollments = await AddEnrollmentsAsync(dbContext, branches, programs, courses, students, cancellationToken);
             await AddEnrollmentCoursesAsync(dbContext, enrollments, courses, cancellationToken);
             await AddPaymentsAsync(dbContext, enrollments, cancellationToken);
-            await AddPaymentReversalsAsync(dbContext, cancellationToken);
             await AddIdempotencyRecordsAsync(dbContext, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             logger.LogInformation(
-                "Development seed completed. Counts: branches={Branches}, programs={Programs}, courses={Courses}, programCourses={ProgramCourses}, students={Students}, enrollments={Enrollments}, enrollmentCourses={EnrollmentCourses}, payments={Payments}, reversals={Reversals}, counters={Counters}, idempotencyRecords={IdempotencyRecords}.",
+                "Development seed completed. Counts: branches={Branches}, programs={Programs}, courses={Courses}, programCourses={ProgramCourses}, students={Students}, enrollments={Enrollments}, enrollmentCourses={EnrollmentCourses}, payments={Payments}, counters={Counters}, idempotencyRecords={IdempotencyRecords}.",
                 await dbContext.Branches.CountAsync(cancellationToken),
                 await dbContext.Programs.CountAsync(cancellationToken),
                 await dbContext.Courses.CountAsync(cancellationToken),
@@ -73,7 +72,6 @@ public static class DatabaseSeeder
                 await dbContext.Enrollments.CountAsync(cancellationToken),
                 await dbContext.EnrollmentCourses.CountAsync(cancellationToken),
                 await dbContext.Payments.CountAsync(cancellationToken),
-                await dbContext.PaymentReversals.CountAsync(cancellationToken),
                 await dbContext.BranchReceiptCounters.CountAsync(cancellationToken),
                 await dbContext.IdempotencyRecords.CountAsync(cancellationToken));
         }
@@ -262,29 +260,6 @@ public static class DatabaseSeeder
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    private static async Task AddPaymentReversalsAsync(
-        ApplicationDbContext dbContext,
-        CancellationToken cancellationToken)
-    {
-        var reversedPaymentIds = await dbContext.PaymentReversals
-            .Select(x => x.PaymentId)
-            .ToHashSetAsync(cancellationToken);
-        var reversalCount = reversedPaymentIds.Count;
-        var payments = await dbContext.Payments.OrderBy(x => x.CreatedAt).ToListAsync(cancellationToken);
-
-        foreach (var payment in payments.Where(x => !reversedPaymentIds.Contains(x.Id)))
-        {
-            if (reversalCount >= TargetCount)
-                break;
-
-            dbContext.PaymentReversals.Add(new PaymentReversal(
-                payment.Id,
-                "Development seed reversal",
-                "development-seed"));
-            reversalCount++;
-        }
     }
 
     private static async Task AddIdempotencyRecordsAsync(

@@ -166,8 +166,8 @@ public class PaymentConcurrencyIntegrationTests : IClassFixture<IntegrationTestW
         var revTask = client.PostAsJsonAsync($"/api/payments/{p1.PaymentId}/reversal",
             new ReversePaymentRequest("Concurrent reversal test"));
 
-        await Task.WhenAll(payTask, revTask);
-        Assert.Equal(HttpStatusCode.Created, payTask.Result.StatusCode);
-        Assert.Equal(HttpStatusCode.Created, revTask.Result.StatusCode);
+        var responses = await Task.WhenAll(payTask, revTask);
+        Assert.Equal(HttpStatusCode.Created, responses[0].StatusCode);
+        Assert.Equal(HttpStatusCode.Created, responses[1].StatusCode);
     }
 }

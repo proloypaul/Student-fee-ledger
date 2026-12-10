@@ -39,7 +39,7 @@ export const options = {
   },
 }
 
-const BASE_URL = __ENV.API_BASE_URL || 'http://localhost:9080/api'
+const BASE_URL = __ENV.API_BASE_URL || 'http://localhost:8080/api'
 const BRANCH_ID = __ENV.BRANCH_ID
 const REPORT_DATE = __ENV.REPORT_DATE
 

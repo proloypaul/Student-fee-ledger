@@ -85,11 +85,11 @@ The latest local verification was 33 unit tests, 9 integration/concurrency tests
 
 - Authentication and authorization are out of assignment scope.
 - The current deployment is a modular monolith rather than microservices.
-- Admission and payment processing currently require further scalability improvements. An event-driven, queue-based processing architecture is proposed to handle concurrent requests during peak admission periods, decouple request handling from background processing, and improve system responsiveness.
-- Queue-based processing introduces eventual consistency, requiring proper handling of message retries, duplicate events (idempotency), failed messages, and payment status reconciliation.
+- Admission and payment use async/await for database I/O, but each command is processed inline in its originating HTTP request: the API waits for the database transaction to finish before returning the final result. No background queue is used. For peak-season bursts, a durable queue is a production scaling option to absorb bursts and smooth database workload. It can shorten request acceptance time, but does not by itself increase database transaction throughput.
+- A queued payment must remain pending until a consumer rechecks the current due and commits the payment, reversal, and branch receipt counter in one PostgreSQL transaction. Keep the database locks and uniqueness constraints as the final correctness boundary; partition or serialize work by enrollment/student where practical. Preserve the gapless receipt requirement by updating the counter in the same transaction as the payment and acknowledge the message only after commit.
+- Queued admission/payment workflows would need a pending status in the API and UI, durable idempotency, an outbox/inbox or equivalent delivery guarantee, safe retries and deduplication, dead-letter handling, and reconciliation/monitoring. The user experience becomes eventually consistent, and a queue adds operational complexity. This change is a considered production option, not part of the current implementation; it should follow a measured need from production-shaped load tests.
 - Reports are optimized for the current PostgreSQL schema; very large datasets should be re-profiled using production-shaped data and EXPLAIN ANALYZE.
 - The local load test uses one API process and local Docker services; it does not yet represent a distributed, horizontally scaled production environment.
-- The build reports a vulnerability warning for System.Security.Cryptography.Pkcs and obsolete Testcontainers builder APIs.
 - Database migrations must be validated in a clean database as part of release automation; a development seed must never be used as a migration substitute.
 
 ## Production changes
@@ -103,6 +103,7 @@ Before production deployment, I would add:
 5. OpenTelemetry traces/metrics, structured audit logs, alerting, and dashboards.
 6. Outbox/background processing for reliable external side effects.
 7. Production-shaped k6 tests with multiple API instances, realistic student distributions, connection-pool sizing, and database monitoring.
+8. If measured peak bursts require it, introduce durable queue-backed admission and payment command processing with pending UI states, per-enrollment serialization, idempotent consumers, and transactional database enforcement of due and receipt invariants.
 
 
 ## AI-assisted engineering governance
