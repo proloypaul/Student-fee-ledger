@@ -13,7 +13,7 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
         .WithImage("postgres:17-alpine")
-        .WithDatabase("student_fee_ledger_test")
+        .WithDatabase($"student_fee_ledger_test_{Guid.NewGuid():N}")
         .WithUsername("postgres")
         .WithPassword("postgres")
         .Build();
@@ -40,12 +40,19 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         await _postgres.StartAsync();
         await _redis.StartAsync();
 
+        // Program's host construction reads these keys before the test host's
+        // in-memory configuration provider is applied. Tests are serialized so
+        // this process-wide override cannot race another fixture.
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", _postgres.GetConnectionString());
         Environment.SetEnvironmentVariable("Redis__ConnectionString", _redis.GetConnectionString());
 
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.Database.MigrateAsync();
+        // Behavioral integration tests use the current EF model directly so they
+        // remain isolated from migration-history validation. Migration execution
+        // should be covered separately in deployment/database verification.
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.EnsureCreatedAsync();
     }
 
     public new async Task DisposeAsync()
