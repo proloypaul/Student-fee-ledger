@@ -56,6 +56,7 @@ set -a
 source .env
 set +a
 cd backend
+dotnet restore StudentFeeLedger.slnx
 dotnet ef database update \
   --project src/StudentFeeLedger.Infrastructure \
   --startup-project src/StudentFeeLedger.API
