@@ -30,7 +30,7 @@ export function DashboardPage() {
             </div>
             <div>
               <h1 className="text-lg font-semibold tracking-tight">Student Fee Ledger</h1>
-              <p className="text-xs text-slate-500">Phase 01 — Foundation & Environment</p>
+              <p className="text-xs text-slate-500">Foundation & Environment</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
