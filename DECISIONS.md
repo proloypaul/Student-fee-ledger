@@ -86,11 +86,9 @@ The latest local verification was 33 unit tests, 9 integration/concurrency tests
 - Authentication and authorization are out of assignment scope.
 - The current deployment is a modular monolith rather than microservices.
 - Admission and payment use async/await for database I/O, but each command is processed inline in its originating HTTP request: the API waits for the database transaction to finish before returning the final result. No background queue is used. For peak-season bursts, a durable queue is a production scaling option to absorb bursts and smooth database workload. It can shorten request acceptance time, but does not by itself increase database transaction throughput.
-- A queued payment must remain pending until a consumer rechecks the current due and commits the payment, reversal, and branch receipt counter in one PostgreSQL transaction. Keep the database locks and uniqueness constraints as the final correctness boundary; partition or serialize work by enrollment/student where practical. Preserve the gapless receipt requirement by updating the counter in the same transaction as the payment and acknowledge the message only after commit.
 - Queued admission/payment workflows would need a pending status in the API and UI, durable idempotency, an outbox/inbox or equivalent delivery guarantee, safe retries and deduplication, dead-letter handling, and reconciliation/monitoring. The user experience becomes eventually consistent, and a queue adds operational complexity. This change is a considered production option, not part of the current implementation; it should follow a measured need from production-shaped load tests.
 - Reports are optimized for the current PostgreSQL schema; very large datasets should be re-profiled using production-shaped data and EXPLAIN ANALYZE.
 - The local load test uses one API process and local Docker services; it does not yet represent a distributed, horizontally scaled production environment.
-- Database migrations must be validated in a clean database as part of release automation; a development seed must never be used as a migration substitute.
 
 ## Production changes
 
