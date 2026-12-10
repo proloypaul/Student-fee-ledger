@@ -16,7 +16,7 @@ scripts/     k6 load-test scenarios
 - Architecture: feature-oriented modular monolith with Clean Architecture boundaries
 - Cache: Redis 7 with database fallback for reference data
 - Frontend: React 19, TypeScript, Vite, TanStack Query, Axios, React Hook Form, Zod
-- Testing: xUnit, WebApplicationFactory, Testcontainers, Vitest, React Testing Library, k6
+- Testing: xUnit, WebApplicationFactory, Testcontainers, Vitest, React Testing Library, Playwright, k6
 
 ## Prerequisites
 
@@ -79,11 +79,11 @@ npm run dev
 
 ## URLs
 
-- Frontend: <http://localhost:<FRONTEND_PORT>>
-- API health: <http://localhost:<BACKEND_PORT>/health>
-- Liveness: <http://localhost:<BACKEND_PORT>/health/live>
-- Readiness: <http://localhost:<BACKEND_PORT>/health/ready>
-- Swagger: <http://localhost:<BACKEND_PORT>/swagger>
+- Frontend: <http://localhost:5173>
+- API health: <http://localhost:9080/health>
+- Liveness: <http://localhost:9080/health/live>
+- Readiness: <http://localhost:9080/health/ready>
+- Swagger: <http://localhost:9080/swagger>
 
 ## Test commands
 
@@ -105,14 +105,6 @@ dotnet test tests/StudentFeeLedger.IntegrationTests \
   --logger "console;verbosity=normal"
 ```
 
-Frontend tests:
-
-```bash
-cd frontend
-npm ci
-npx vitest run --reporter=verbose
-```
-
 Backend build:
 
 ```bash
@@ -128,6 +120,30 @@ npm ci
 npm run build
 ```
 
+Frontend unit/component tests:
+
+```bash
+cd frontend
+npm ci
+npm test
+```
+
+Frontend browser end-to-end tests (Chromium):
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright starts the Vite development server automatically. These browser tests
+stub the API at the HTTP boundary to keep admission, payment, reversal, reports,
+loading, and error scenarios deterministic. Backend API behavior is covered by
+the separate .NET integration tests. Playwright writes its HTML report to
+`frontend/playwright-report/` and failure traces/screenshots to
+`frontend/test-results/`.
+
 Latest verified local results:
 
 | Suite | Result |
@@ -135,8 +151,13 @@ Latest verified local results:
 | Backend unit tests | 33 passed |
 | Backend integration/concurrency tests | 9 passed |
 | Frontend Vitest tests | 3 passed |
+| Frontend Playwright end-to-end tests | 5 passed |
 
-Builds complete without errors. The backend build currently reports a System.Security.Cryptography.Pkcs vulnerability warning and obsolete Testcontainers builder warnings.
+The backend Release build completed with zero warnings and zero errors after
+updating the affected package and Testcontainers APIs. Run the commands above
+to verify the current checkout before submission. The frontend build succeeded;
+Vite still reports its `__dirname` config-loader notice and a bundle-size notice
+for the main JavaScript chunk.
 
 ## k6 load tests
 
@@ -171,47 +192,37 @@ k6 run scripts/load-tests/payment-contention.js \
   -e DURATION=30s
 ```
 
+Fixed-iteration payment concurrency workload:
+
+```bash
+k6 run scripts/load-tests/payment-concurrency.js \
+  -e API_BASE_URL=http://localhost:<BACKEND_PORT>/api \
+  -e BRANCH_ID=<BRANCH_ID> \
+  -e STUDENT_ID=<STUDENT_ID>
+```
+
 The payment scenario accepts expected 201 and 422 responses, but fails on unexpected responses and server errors. Use a disposable development database for write-load tests. See scripts/load-tests/README.md for thresholds, environment variables, and interpretation.
+
+Recorded local load-test results:
+
+| Scenario | Load and duration | Requests | Throughput | p95 | p99 | Result |
+|---|---|---:|---:|---:|---:|---|
+| Daily collection + branch due reports | 20 + 10 iterations/s; 1m45s | 2,624 | 24.99 req/s | 23.77 ms | 34.74 ms | 0 HTTP failures; all checks passed |
+| Same-student payment contention | 20 iterations/s; 30s | 601 | 20.01 req/s | 796.52 ms | 1.17 s | 0 HTTP failures; no unexpected responses or server errors |
+| Fixed-iteration concurrent payments | 20 VUs; 400 iterations | 400 | 86.54 req/s | 270.39 ms | Not reported | All 400 returned HTTP 422; expected-status checks passed, but k6 `http_req_failed` was 100% |
+
+The fixed-iteration run measured rejected over-due payment requests: it did not
+measure successful payment throughput. k6 marks HTTP 422 as a failed HTTP
+request by default, even though this script's custom check accepts 422. Read
+the custom checks and `http_req_failed` together when interpreting that run.
+
+All results are from one local API process and local Docker services. They are
+observations for these specific workloads, not production capacity guarantees.
+Capacity depends on hardware, database state, contention, and workload mix.
 
 ## Git history and submission documents
 
-The implementation was developed in feature-sized commits:
-
-bash ```
-1. Project Initialization & Core Infrastructure
-7530532 — Scaffold project structure with .NET backend, React frontend, and infrastructure configuration.
-eaa0b1a — Implement core domain entities, database configurations, and initial migration.
-1b2c3f4 — Refactor database and Redis connections with resilience and error handling.
-2. Admin & Academic Management
-1c521e9 — Implement admin module with branches, courses, and programs management APIs.
-dcbaefe — Modularize AdminSetupPage components and queries.
-3. Student Admission & Ledger Management
-dc87bf0 — Implement student admission workflow with course-wise discount allocation and unit tests.
-767c05a — Implement student ledger management and frontend views.
-6923806 — Update default student sorting to createdAt descending.
-4. Payment Management
-58be3bf — Implement payment processing module and API endpoints.
-2c9b872 — Add payment reversal functionality to backend and frontend.
-cbd404a — Add idempotency support for student admissions and pagination for daily collection reports.
-5. Reporting & Analytics
-b30bd92 — Implement daily collection report module for backend and frontend.
-7e387c7 — Add branch due report API endpoint and UI page.
-bb014ea — Optimize reports repository queries using raw SQL and JSON aggregation.
-6. Application Architecture & Performance
-9fd5429 — Integrate Redis caching layer into admin service.
-461cc04 — Add global branch selection context and application layout shell.
-555105a — Integrate BranchContext into AdmissionPage and DailyCollectionPage.
-7. Testing & Quality Assurance
-e2ae506 — Add payment concurrency integration tests and load test script.
-49278b0 — Add integration tests for reports and load test scripts.
-8. Database Seeding & Development Experience
-ab5a2d2 — Enhance database seeder with development-only environment checks and robust bulk data generation.
-9. Branch Integration
-a2b4075 — Merge pull request #7 from proloypaul/test-code, integrating testing and load-testing improvements into the development branch.
-
-Development Branch: development
-
-```
+The repository preserves its feature-sized commit history. Review it with:
 
 ```bash
 git log --oneline --decorate --graph
@@ -222,4 +233,8 @@ git log --oneline --decorate --graph
 
 ## Production status
 
-This is an assignment implementation with production-oriented transaction, idempotency, reporting, caching, and testing patterns. Before production use, add authentication/RBAC, audit identity, controlled migration deployment, backup and recovery procedures, observability, secret management, rate limiting, and production-sized load testing. See DECISIONS.md.
+This is an assignment implementation with production-oriented transaction, idempotency, reporting, caching, and testing patterns. Admission and payment use async/await for database I/O, but are handled inline in the HTTP request; the API waits for the transaction to complete before returning the final result. No background queue is used. For peak-season bursts, a durable event queue is a possible production improvement to absorb bursts and smooth database work; it does not automatically increase database throughput.
+
+A queued payment would still need the consumer to recheck due and atomically commit the payment and branch receipt counter in PostgreSQL. The UI and API would also need pending states, durable idempotency, safe message retries/deduplication, and failure reconciliation. This introduces eventual consistency and operational complexity, so it should be considered after production-shaped load tests demonstrate a need. The queue-based approach is documented as a future option in [DECISIONS.md](DECISIONS.md); it is not implemented in this assignment.
+
+Before production use, add authentication/RBAC, audit identity, controlled migration deployment, backup and recovery procedures, observability, secret management, rate limiting, and production-sized load testing. See DECISIONS.md.
