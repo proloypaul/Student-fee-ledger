@@ -1,28 +1,112 @@
-# Architectural Decisions
+# Engineering Decisions
 
-## 1. Modular Monolith with Clean Architecture
-- **Domain**: Pure C# entities, value objects, and domain exceptions with zero external dependencies.
-- **Application**: Use cases, DTOs, interfaces (`ICacheService`), and standardized `ApiResponse<T>` envelope.
-- **Infrastructure**: EF Core (`ApplicationDbContext` with Npgsql) and Redis (`RedisCacheService` with `StackExchange.Redis`).
-- **API**: Thin controllers, `GlobalExceptionHandler` (`IExceptionHandler`), Serilog, Swagger, and health checks.
+This document records decisions made where the assignment specification was intentionally open-ended, together with the trade-offs and production implications.
 
-## 2. Standardized API Response Format
-All API endpoints return `ApiResponse<T>` with `success`, `data`, `error`, `traceId`, and `timestamp` to ensure consistent client-side error handling.
+## Scope and architecture
 
-## 3. Environment Configuration
-Database and Redis connections are injected via configuration (`ConnectionStrings__DefaultConnection`, `Redis__ConnectionString`) with separate `appsettings.{Environment}.json` profiles for `Development`, `Testing`, and `Production`.
+### Modular monolith
 
-## 4. Course-Wise Discount Allocation
-Course-wise discounts are allocated proportionally in whole Taka (`long`) using the **largest-remainder method**:
-1. Compute total discount with `Math.Round(TotalFee * DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero)`.
-2. For each course, compute `floor(CourseFee * TotalDiscount / TotalFee)` and track the fractional remainder.
-3. Distribute any remaining Taka one-by-one in descending order of remainder (tie-breaking by original course order) so the sum of course discounts always equals `TotalDiscount`.
+The backend is organized by business capability—Admin, Admission, Students, Payments, and Reports—inside one deployable ASP.NET Core application. Each capability keeps its domain, application, and infrastructure responsibilities explicit.
 
-## 5. Global Branch Selector
-The header branch selector in the React UI is an **operational context selector** (choosing which branch counter is collecting payments or viewing reports), **not a security boundary**, as authentication is explicitly out of scope for this assignment.
+This keeps deployment and local setup simple for the assignment while preserving boundaries that can later be extracted if operationally justified. A microservice split now would add distributed-transaction, deployment, and observability complexity without a demonstrated scaling requirement.
 
-## 6. Branch Due Report
-- The branch due report is implemented in the existing Reports module at `GET /api/branches/{branchId}/due-report`.
-- It aggregates enrollment balances by program in PostgreSQL and returns only summary rows; student and payment histories are not loaded into application memory.
-- Valid payments exclude reversed payments, and the report supports multiple enrollments per student while counting distinct students at branch level.
-- The `(BranchId, ProgramId)` enrollment index supports the branch/program grouping query.
+### Clean dependency direction
+
+Domain entities do not depend on ASP.NET Core or EF Core. Application services own use-case orchestration and DTO contracts. Infrastructure implements persistence and cache interfaces. Controllers remain thin and are not responsible for financial rules.
+
+### Authentication scope
+
+The assignment describes branch selection but does not specify identity or authorization. The branch selector is therefore treated as operational context, not as a security boundary. Production requires authentication, role-based access control, branch authorization, and cashier identity audit fields.
+
+## Financial and ledger decisions
+
+### Money and due calculation
+
+Amounts are whole Taka stored as PostgreSQL BIGINT and C# long. Percentages use decimal. The ledger due is:
+
+Due = TotalPayable - Sum(valid payments)
+
+Reversed payments are excluded from valid payments. This makes reversal auditable without mutating the original financial event.
+
+### Historical snapshots
+
+EnrollmentCourse stores course name and fee snapshots. Updating a course fee therefore does not rewrite an existing student ledger.
+
+### Discounts
+
+Course-level discounts use a largest-remainder allocation so allocated whole-Taka discounts sum exactly to the enrollment discount.
+
+### Transactions and concurrency
+
+Payment creation uses a PostgreSQL transaction, row-level locking, and a consistent lock order. Receipt counters are allocated in the same transaction as the payment insert, preventing duplicate or partially allocated receipts across API instances.
+
+### Idempotency
+
+Payment idempotency uses a unique key/scope constraint, atomic INSERT ... ON CONFLICT, and row locking for concurrent retries. An identical retry returns the stored response; a payload mismatch is rejected as a conflict.
+
+## Reporting and performance
+
+### Bangladesh calendar dates
+
+The API stores timestamps in UTC and converts an Asia/Dhaka calendar date into a half-open UTC range. This avoids ambiguous end-of-day comparisons and handles timezone boundaries consistently.
+
+### Report query strategy
+
+Daily collection and branch due reports use projection-oriented SQL, selective predicates, indexes, and database-side aggregation. The branch daily report returns paginated detail while calculating totals in the same query shape, reducing application-side materialization and avoidable database round trips.
+
+The trade-off is more explicit PostgreSQL-specific SQL and more responsibility for SQL regression testing. The benefit is predictable report performance and smaller response payload construction.
+
+### Redis
+
+Redis caches reference data such as branches, programs, and courses. Financial balances remain database-authoritative. Cache failures fall back to PostgreSQL so Redis is not a correctness dependency.
+
+## Development data and environments
+
+The API seeds deterministic development data only when the host environment is Development. It tops every mapped entity up to at least 10 rows while preserving existing rows and relationships. Repeated startup is idempotent.
+
+Testing uses isolated Testcontainers databases and does not use demo seed data. Production skips the seeder completely. Schema creation remains a migration/deployment responsibility.
+
+This choice makes a fresh clone easy to demonstrate while preventing accidental demo records in production. A production system would use controlled fixtures or a separate data provisioning job instead.
+
+## Testing and verification
+
+The repository includes:
+
+- Unit tests for domain/application behavior.
+- WebApplicationFactory integration tests.
+- PostgreSQL/Redis Testcontainers tests.
+- Concurrency and idempotency tests.
+- Frontend Vitest and React Testing Library tests.
+- k6 report and payment workload scripts.
+
+The latest local verification was 33 unit tests, 9 integration/concurrency tests, and 3 frontend tests passing. Local k6 runs measured at least 25 combined report requests/second and 20 payment requests/second on the test machine; these are observed lower bounds, not production capacity guarantees.
+
+## Known trade-offs and limitations
+
+- Authentication and authorization are out of assignment scope.
+- The current deployment is a modular monolith rather than microservices.
+- Admission and payment processing currently require further scalability improvements. An event-driven, queue-based processing architecture is proposed to handle concurrent requests during peak admission periods, decouple request handling from background processing, and improve system responsiveness.
+- Queue-based processing introduces eventual consistency, requiring proper handling of message retries, duplicate events (idempotency), failed messages, and payment status reconciliation.
+- Reports are optimized for the current PostgreSQL schema; very large datasets should be re-profiled using production-shaped data and EXPLAIN ANALYZE.
+- The local load test uses one API process and local Docker services; it does not yet represent a distributed, horizontally scaled production environment.
+- The build reports a vulnerability warning for System.Security.Cryptography.Pkcs and obsolete Testcontainers builder APIs.
+- Database migrations must be validated in a clean database as part of release automation; a development seed must never be used as a migration substitute.
+
+## Production changes
+
+Before production deployment, I would add:
+
+1. OIDC/JWT authentication, RBAC, branch-level authorization, and immutable audit attribution.
+2. Secret management, HTTPS, security headers, rate limiting, request-size limits, and stricter CORS.
+3. CI migration validation against a clean PostgreSQL instance and an approved migration rollout process.
+4. Automated backups, point-in-time recovery, high availability, and restore drills.
+5. OpenTelemetry traces/metrics, structured audit logs, alerting, and dashboards.
+6. Outbox/background processing for reliable external side effects.
+7. Production-shaped k6 tests with multiple API instances, realistic student distributions, connection-pool sizing, and database monitoring.
+
+
+## AI-assisted engineering governance
+
+The repository-level agent rules in AGENTS.md were supplied as engineering constraints. They required feature-oriented ownership, Clean Architecture dependency direction, thin controllers, explicit DTOs, UTC timestamps, decimal financial calculations, cancellation-token propagation, deliberate indexes, concurrency protection, tests, and verification before reporting completion.
+
+The user made the system-level architecture and optimization decisions. The AI agent applied those rules feature by feature and surfaced trade-offs for review; it did not treat AI output as an authority over repository requirements or production safety.

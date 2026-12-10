@@ -23,7 +23,7 @@ public sealed class ReportsIntegrationTests : IClassFixture<IntegrationTestWebAp
     public async Task Reports_ReturnPaymentReversalAndOutstandingDueValues()
     {
         using var client = _factory.CreateClient();
-        var suffix = Random.Shared.Next(10, 99).ToString();
+        var suffix = "88";
 
         var branchResponse = await client.PostAsJsonAsync(
             "/api/branches",
@@ -85,7 +85,7 @@ public sealed class ReportsIntegrationTests : IClassFixture<IntegrationTestWebAp
     public async Task Reversal_IsReflectedInDailyReportAndDueReport()
     {
         using var client = _factory.CreateClient();
-        var suffix = Random.Shared.Next(10, 99).ToString();
+        var suffix = "89";
 
         var branchResponse = await client.PostAsJsonAsync(
             "/api/branches",
