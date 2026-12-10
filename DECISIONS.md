@@ -89,7 +89,6 @@ The latest local verification was 33 unit tests, 9 integration/concurrency tests
 - Queue-based processing introduces eventual consistency, requiring proper handling of message retries, duplicate events (idempotency), failed messages, and payment status reconciliation.
 - Reports are optimized for the current PostgreSQL schema; very large datasets should be re-profiled using production-shaped data and EXPLAIN ANALYZE.
 - The local load test uses one API process and local Docker services; it does not yet represent a distributed, horizontally scaled production environment.
-- The build reports a vulnerability warning for System.Security.Cryptography.Pkcs and obsolete Testcontainers builder APIs.
 - Database migrations must be validated in a clean database as part of release automation; a development seed must never be used as a migration substitute.
 
 ## Production changes
